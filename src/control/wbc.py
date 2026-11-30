@@ -123,13 +123,9 @@ class WholeBodyController:
         self.nf = 3 * self.nc
         self.n = self.nv + self.nf
         self.n_eq = 6 + 12 + len(self.fing_dof)
-        self.n_in = 4 * self.nc + len(self.body_act)
-        self.qp = proxsuite.proxqp.dense.QP(self.n, self.n_eq, self.n_in, True)
-        self.qp.settings.eps_abs = wcfg["solver"]["eps_abs"]
-        self.qp.settings.max_iter = wcfg["solver"]["max_iter"]
-        self.qp.settings.initial_guess = proxsuite.proxqp.InitialGuess.WARM_START_WITH_PREVIOUS_RESULT
-        self.qp.settings.verbose = False
-        self._init = False
+        self.foot_min = float(wcfg.get("foot_fz_min", 0.0))
+        self.n_in = 4 * self.nc + len(self.body_act) + 2
+        self.reset()
         self.tau_max = i.tau_max
         # joint ranges for body actuated dofs
         self.body_qadr = np.array([m.jnt_qposadr[m.actuator_trnid[a, 0]] for a in self.body_act])
@@ -145,13 +141,27 @@ class WholeBodyController:
             Cf[r + 3, [c0 + 1, c0 + 2]] = [-1.0, -self.mu]
         self.Cf = Cf
         self.f_nom = np.tile([0.0, 0.0, self.mass * 9.81 / self.nc], self.nc)
-        self.last_x = None
         # scratch
         self._M = np.zeros((m.nv, m.nv))
         self._jp = np.zeros((3, m.nv))
         self._jr = np.zeros((3, m.nv))
         self._jpd = np.zeros((3, m.nv))
         self._jrd = np.zeros((3, m.nv))
+
+    def reset(self) -> None:
+        """Fresh solver (no warm start carried over between trials)."""
+        self.qp = self._new_qp()
+        self._init = False
+        self.last_x = None
+
+    def _new_qp(self, cold: bool = False):
+        qp = proxsuite.proxqp.dense.QP(self.n, self.n_eq, self.n_in, True)
+        qp.settings.eps_abs = self.cfg["solver"]["eps_abs"]
+        qp.settings.max_iter = self.cfg["solver"]["max_iter"]
+        qp.settings.initial_guess = (proxsuite.proxqp.InitialGuess.NO_INITIAL_GUESS if cold
+                                     else proxsuite.proxqp.InitialGuess.WARM_START_WITH_PREVIOUS_RESULT)
+        qp.settings.verbose = False
+        return qp
 
     # ---------------------------------------------------------------- helpers
     def _jac_point(self, d, point, body):
@@ -216,10 +226,17 @@ class WholeBodyController:
         tm = self.tau_max[self.body_act]
         hb = h[self.body_dof]
         te = tau_ext[self.body_dof]
-        C[rr:, :nv] = M[self.body_dof]
-        C[rr:, nv:] = -Jc[:, self.body_dof].T
-        lo[rr:] = -tm - hb + te
-        up[rr:] = tm - hb + te
+        nb = len(self.body_dof)
+        C[rr: rr + nb, :nv] = M[self.body_dof]
+        C[rr: rr + nb, nv:] = -Jc[:, self.body_dof].T
+        lo[rr: rr + nb] = -tm - hb + te
+        up[rr: rr + nb] = tm - hb + te
+        # per-foot minimum total normal force (neither foot is ever nearly unloaded)
+        half = self.nc // 2
+        for j in range(2):
+            C[rr + nb + j, nv + 3 * half * j + 2: nv + 3 * half * (j + 1): 3] = 1.0
+            lo[rr + nb + j] = self.foot_min
+            up[rr + nb + j] = BIG
 
         # ---------------- box
         lbox = np.full(self.n, -BIG)
@@ -311,7 +328,15 @@ class WholeBodyController:
             self.qp.update(H=H, g=g, A=A, b=bq, C=C, l=lo, u=up, l_box=lbox, u_box=ubox)
         self.qp.solve()
         st = self.qp.results.info.status
-        ok = st == proxsuite.proxqp.QPSolverOutput.PROXQP_SOLVED
+        ok = st == proxsuite.proxqp.QPSolverOutput.PROXQP_SOLVED and np.all(np.isfinite(self.qp.results.x))
+        if not ok:
+            # one cold-start retry on a fresh solver (a failed solve corrupts the warm start)
+            self.qp = self._new_qp(cold=True)
+            self.qp.init(H, g, A, bq, C, lo, up, lbox, ubox)
+            self.qp.solve()
+            st = self.qp.results.info.status
+            ok = st == proxsuite.proxqp.QPSolverOutput.PROXQP_SOLVED and np.all(np.isfinite(self.qp.results.x))
+            self.qp.settings.initial_guess = proxsuite.proxqp.InitialGuess.WARM_START_WITH_PREVIOUS_RESULT
         x = self.qp.results.x.copy()
         if not ok or not np.all(np.isfinite(x)):
             ok = False

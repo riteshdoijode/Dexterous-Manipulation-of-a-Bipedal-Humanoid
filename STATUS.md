@@ -7,7 +7,39 @@ Milestone tracker. Every gate is a pytest run, and a gate counts as done only on
 | M0 setup | done | pinned env (uv, Py3.12), NOTES.md API findings, layout, test_env.py. mujoco 3.17.0 → **4.0.1** on user instruction (2026-11-29). |
 | M1 model | done | build.py (torque motors, table collides only with object, box object), hand-parametrised test_model.py (Dex3 + Allegro), results/m1_still.png (Dex3 build) |
 | M2 standing + hold | done | Task revised (user decision): native Dex3-1, palm-up carry, −45° yaw. Gate `tests/test_standing.py` passes. `results/m2_standing.json` holds the gate metrics, and `results/videos/m2_standing_hold.mp4` is the 5 s video. |
-| M3–M6 | not started | |
+| M3 no-load region | **GATE FAILING: needs a decision** | Regions computed: `results/region_noload.json`, `results/plots/region_noload_*.png`. Sagittal passes all checks. Lateral fails 2 of 4 checks (below). |
+| M4–M6 | not started | |
+
+## M3 gate status (2026-11-29)
+
+Run: `experiments/run_region.py`, whole-body simulation with no reduced-order model. 351 sagittal and 311 lateral trials, 3 s horizon, protocol in `configs/region.yaml`.
+
+| check (fixed before the run) | sagittal | lateral |
+|---|---|---|
+| nominal stance recoverable | pass | pass |
+| recoverable fraction non-increasing in \|v\| (pooled over delta and sign) | pass | **fail**: 0.538 at \|v\| = 0, then 0.577 at \|v\| = 0.1 |
+| ≥ 90% of columns contiguous | pass (1.00) | pass (1.00) |
+| lateral mirror symmetry, symdiff ≤ 0.10 | (n/a) | **fail**: 0.224 |
+
+Other results:
+- Sagittal: v ∈ [−0.306, 0.306] m/s at delta = 0; δ ∈ [−0.075, 0.075] m at v = 0; IoU with the LIP capture-point band 0.90.
+- Lateral: v ∈ [−0.331, 0.325] m/s at delta = 0; δ ∈ [−0.10, 0.10] m at v = 0; IoU with the LIP band 0.38.
+
+### Debugging so far
+1. **First full run** (archived in `results/dev/region_noload_v1_*`). Two problems:
+   - the right arm was in the task hold pose, which is asymmetric (arm extension is an M4 load factor);
+   - the IK silently failed at large lateral offsets, with hand errors up to 0.74 m, giving contorted initial states.
+
+   **Fixed:** no-load now uses neutral, symmetric arms (stand-keyframe arm posture, no hand task), and an IK-feasibility check (`region.ik_tol`) labels unrealisable states `ik_infeasible`. Both changes are recorded in `configs/region.yaml`.
+2. **Symmetry investigation:**
+   - The model and the nominal pose are exactly symmetric: equal left/right masses, keyframe CoM at y = 0.00008 m, and mirror-identical IK postures at ±0.133 m.
+   - Holding both hands with the same PD instead of the grasp controller does not change the ±0.133 outcomes.
+   - **All of the asymmetry comes from the single edge column δ = ±0.133 m.** At −0.133, v ∈ [+0.019, +0.337] m/s recovers; at +0.133, nothing recovers.
+   - Restricted to |δ| ≤ 0.10, symdiff = 0.006, and every column matches its mirror to within the bisection resolution.
+   - At δ = ±0.133 the ankle-roll joints sit 0.02 rad from their limits, at the edge of kinematic feasibility (±0.167 is IK-infeasible). The cause of the asymmetry at that column is not identified.
+3. **The monotonicity check is mis-specified.** Pooling over delta and both velocity signs is not a valid way to test "higher initial velocity is less recoverable" for a diagonal (capture-point-like) region. At off-centre offsets a moderate velocity *toward* the support centre helps. The LIP band itself does not satisfy the pooled check reliably either, since its count per |v| level is constant up to grid truncation. The pooled check fails here only because of the δ = −0.133 column, where v = 0 fails and v = +0.1 recovers.
+
+Per rule 4 no test or threshold has been changed. A decision is needed (see the question to the user).
 
 ## M2 grasp investigation (resolved 2026-11-29; kept for the record)
 

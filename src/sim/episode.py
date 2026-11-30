@@ -64,8 +64,17 @@ class StepLog:
 
 
 class Episode:
-    def __init__(self, cfg: dict, object_mass: float | None = None, with_object: bool = True):
+    def __init__(self, cfg: dict, object_mass: float | None = None, with_object: bool = True,
+                 grasp_mode: str = "contact", hold_pos: np.ndarray | None = None, arm_mode: str = "hold"):
+        """grasp_mode: 'contact' (fingers + friction; default) or 'weld' (palm weld kept on,
+        sensitivity analysis only). hold_pos overrides the grasp-site hold position (arm extension)."""
         self.cfg = cfg
+        self.grasp_mode = grasp_mode
+        if arm_mode not in ("hold", "neutral"):
+            raise ValueError(arm_mode)
+        if arm_mode == "neutral" and with_object:
+            raise ValueError("neutral arms (no hand task) only without an object")
+        self.arm_mode = arm_mode
         self.b = build_model(cfg, object_mass=object_mass)
         self.m = self.b.model
         self.d = mujoco.MjData(self.m)
@@ -75,12 +84,15 @@ class Episode:
         self.wbc = WholeBodyController(self.b, cfg["wbc"])
         self.grasp = make_grasp(self.b, cfg, self.side)
         self.traj = trajectory_from_cfg(cfg)
+        if hold_pos is not None:
+            self.traj.p0 = np.asarray(hold_pos, float)
         self.fr = foot_reference(self.b)
         q0 = _bent_init(self.b, cfg)
         r0 = self.traj.ref(0.0)
         self.q_nom, self.ik_info = stance_ik(
             self.b, self.fr.support_center, cfg["task"]["stance"]["pelvis_height"],
-            hand_targets={self.side: (r0.pos, r0.rot)}, q_init=q0, posture_q=q0, foot_ref=self.fr)
+            hand_targets={self.side: (r0.pos, r0.rot)} if arm_mode == "hold" else None,
+            q_init=q0, posture_q=q0, foot_ref=self.fr)
         self.posture = self.q_nom[self.wbc.act_qadr].copy()
         # finger bookkeeping (WBC order = sorted finger actuators)
         self.left_fing = np.array(self.i.finger_act["left"], dtype=int)
@@ -97,6 +109,7 @@ class Episode:
         self.pelvis_R = dd.xmat[self.i.pelvis].reshape(3, 3).copy()
         self.torso_R = dd.xmat[self.i.torso].reshape(3, 3).copy()
         self.c_des_xy = self.fr.support_center.copy()
+        self.snapshot = None
         self.tau_ext = np.zeros(self.i.nv_robot)
         self.f_ext = np.zeros(3)
         self.t = 0.0
@@ -114,13 +127,84 @@ class Episode:
             place_object_at_grasp(self.b, d, self.side)
             set_weld_to_current(self.b, d, active=True)
         else:
+            self._park_object()
             d.eq_active[i.grasp_weld] = 0
         self.t = 0.0
         self.tau_ext[:] = 0.0
         self.f_ext[:] = 0.0
         self.log = StepLog()
-        self.wbc._init = False
-        self.wbc.last_x = None
+        self.wbc.reset()
+        self.foot0 = {s: (d.site_xpos[i.foot_site[s]].copy(), d.site_xmat[i.foot_site[s]].reshape(3, 3).copy())
+                      for s in ("left", "right")}
+
+    def _park_object(self) -> None:
+        d, i = self.d, self.i
+        d.qpos[i.obj_qadr: i.obj_qadr + 7] = [5.0, 5.0, 0.2, 1, 0, 0, 0]
+        d.qvel[i.obj_dadr: i.obj_dadr + 6] = 0.0
+        mujoco.mj_forward(self.m, d)
+
+    def settle_snapshot(self, settle_s: float = 1.0) -> dict:
+        """Run the grasp initialisation at the nominal pose; record finger joints and the
+        object pose relative to the palm (reused to initialise region/eval trials)."""
+        self.reset()
+        for _ in range(int(round(settle_s / self.m.opt.timestep))):
+            self.step()
+        d, i = self.d, self.i
+        fa = np.concatenate([self.grasp.act, self.left_fing]).astype(int)
+        P, O = i.palm_body[self.side], i.object_body
+        Rp = d.xmat[P].reshape(3, 3)
+        qpi = np.zeros(4)
+        mujoco.mju_negQuat(qpi, d.xquat[P])
+        qrel = np.zeros(4)
+        mujoco.mju_mulQuat(qrel, qpi, d.xquat[O])
+        self.snapshot = {
+            "finger_qadr": self.wbc.act_qadr[fa].copy(),
+            "finger_q": d.qpos[self.wbc.act_qadr[fa]].copy(),
+            "obj_rel_pos": Rp.T @ (d.xpos[O] - d.xpos[P]),
+            "obj_rel_quat": qrel,
+            "dropped": bool(d.xpos[O][2] < 0.5),
+        }
+        return self.snapshot
+
+    def reset_state(self, qpos: np.ndarray, qvel: np.ndarray) -> None:
+        """Start a trial from (qpos, qvel) of the robot with the settled grasp (no weld)."""
+        if self.snapshot is None:
+            raise RuntimeError("call settle_snapshot() first")
+        m, d, i, sn = self.m, self.d, self.i, self.snapshot
+        mujoco.mj_resetData(m, d)
+        d.qpos[: i.nq_robot] = qpos[: i.nq_robot]
+        d.qvel[: i.nv_robot] = qvel[: i.nv_robot]
+        d.qpos[sn["finger_qadr"]] = sn["finger_q"]
+        mujoco.mj_forward(m, d)
+        if self.with_object:
+            P, O = i.palm_body[self.side], i.object_body
+            Rp = d.xmat[P].reshape(3, 3)
+            pos = d.xpos[P] + Rp @ sn["obj_rel_pos"]
+            q = np.zeros(4)
+            mujoco.mju_mulQuat(q, d.xquat[P], sn["obj_rel_quat"])
+            d.qpos[i.obj_qadr: i.obj_qadr + 3] = pos
+            d.qpos[i.obj_qadr + 3: i.obj_qadr + 7] = q
+            # rigid-attachment velocity: point Jacobian of the palm body at the object position
+            jp = np.zeros((3, m.nv))
+            jr = np.zeros((3, m.nv))
+            mujoco.mj_jac(m, d, jp, jr, pos, P)
+            vlin = jp @ d.qvel
+            w = jr @ d.qvel
+            d.qvel[i.obj_dadr: i.obj_dadr + 3] = vlin
+            # free-joint angular velocity is expressed in the body (local) frame
+            Ro = np.zeros(9)
+            mujoco.mju_quat2Mat(Ro, q)
+            d.qvel[i.obj_dadr + 3: i.obj_dadr + 6] = Ro.reshape(3, 3).T @ w
+            mujoco.mj_forward(m, d)
+            set_weld_to_current(self.b, d, active=(self.grasp_mode == "weld"))
+        else:
+            self._park_object()
+            d.eq_active[i.grasp_weld] = 0
+        self.t = float(self.cfg["task"]["hand"]["weld_s"]) + 1e-9  # grasp already established
+        self.tau_ext[:] = 0.0
+        self.f_ext[:] = 0.0
+        self.log = StepLog()
+        self.wbc.reset()
         self.foot0 = {s: (d.site_xpos[i.foot_site[s]].copy(), d.site_xmat[i.foot_site[s]].reshape(3, 3).copy())
                       for s in ("left", "right")}
 
@@ -128,14 +212,18 @@ class Episode:
     def com_target(self) -> np.ndarray:
         """Robot-CoM target that puts the robot+object CoM over the support centre."""
         c = np.array([self.c_des_xy[0], self.c_des_xy[1], self.com_z])
-        if self.with_object and self.d.eq_active[self.i.grasp_weld] == 0:
+        if self.with_object and (self.d.eq_active[self.i.grasp_weld] == 0 or self.grasp_mode == "weld"):
             p = self.d.xpos[self.i.object_body]
             c[:2] = self.c_des_xy + (self.obj_mass / self.robot_mass) * (self.c_des_xy - p[:2])
         return c
 
     def refs(self, hand: HandRef | None) -> WBCRefs:
+        if self.arm_mode == "neutral":
+            hand = None  # arms held by the posture task only
+        elif hand is None:
+            hand = self.traj.ref(0.0)
         return WBCRefs(com=self.com_target(), pelvis_rot=self.pelvis_R, torso_rot=self.torso_R,
-                       hand=hand if hand is not None else self.traj.ref(0.0), posture=self.posture)
+                       hand=hand, posture=self.posture)
 
     # ------------------------------------------------------------------ step
     def step(self, hand: HandRef | None = None) -> None:
@@ -157,7 +245,7 @@ class Episode:
             t0, dur, F, body = self.push
             if t0 <= self.t < t0 + dur:
                 d.xfrc_applied[body, :3] = F
-        if self.with_object and self.t >= weld_s:
+        if self.with_object and self.t >= weld_s and self.grasp_mode != "weld":
             d.eq_active[i.grasp_weld] = 0
         self._record(out)
         mujoco.mj_step2(m, d)

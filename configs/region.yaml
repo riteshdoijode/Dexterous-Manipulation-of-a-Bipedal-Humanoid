@@ -1,0 +1,56 @@
+# COM position-velocity balance region (M3/M4). Fixed before computing any region.
+# A COM state (delta, v) along one horizontal axis is RECOVERABLE if, starting from it
+# (whole-body state from IK + mass-weighted least-norm joint velocities, feet flat and
+# still), the whole-body QP controller with nominal references brings the system back to
+# rest within T without any of the failure events below.
+horizon_s: 3.0
+rest:
+  com_pos_tol: 0.015       # [m] |c_xy - c_ref_xy| at t = T (robot+object CoM vs its nominal)
+  com_vel_tol: 0.05        # [m/s] |v_xy| at t = T
+failure:
+  foot_slip_mm: 5.0        # horizontal foot-site displacement, any time
+  foot_rise_mm: 5.0        # vertical foot-site displacement
+  foot_tilt_deg: 3.0
+  pelvis_drop_m: 0.15      # fall: pelvis height below nominal - this
+  tilt_deg: 30.0           # fall: torso tilt
+  qp_failures: 0           # any QP failure -> not recoverable (limits could not be respected)
+  body_limit_activations: 0
+  nonfoot_floor_contacts: 0
+
+# Initial-state feasibility: the IK must realise the state with the feet at their poses, the
+# CoM on target, the pelvis at its height and (when used) the hand on its reference; otherwise
+# the state is labelled "ik_infeasible" (outside the kinematic domain; reported, not simulated).
+# Added after the first full M3 run, where IK failures at large lateral offsets silently
+# produced contorted initial states (results/dev/, STATUS.md).
+ik_tol:
+  foot_err: 0.001          # pose-error norm (mink FrameTask error)
+  com_err: 0.002           # [m]
+  pelvis_z_err: 0.01       # [m]
+  hand_err: 0.005          # pose-error norm
+
+# No-load reference posture: both arms in the menagerie stand posture, no hand task
+# (arm extension is a separate load factor in M4).
+noload_arm: neutral
+
+# Initial-state grids. delta = COM offset from its nominal (support centre) along the axis.
+axes:
+  sagittal:
+    delta: {min: -0.15, max: 0.15, n: 13}
+    v: {min: -0.9, max: 0.9, n: 19}
+  lateral:
+    delta: {min: -0.20, max: 0.20, n: 13}
+    v: {min: -0.9, max: 0.9, n: 19}
+bisection_iters: 4          # per column edge, starting from the coarse-grid bracket
+quick:                      # --quick: debugging only, never reported
+  delta_n: 5
+  v_n: 7
+  bisection_iters: 0
+  horizon_s: 2.0
+
+# Normalisation for region area / margin: delta / L, v / (omega L), omega = sqrt(g / z_com),
+# L = support half-length along the axis (from the foot contact points).
+# Sanity tests (M3 gate), fixed before the first region run:
+tests:
+  monotone_bins: true                  # recoverable fraction non-increasing in |v| (coarse grid, pooled over delta and sign)
+  contiguous_column_fraction_min: 0.9  # fraction of delta-columns whose recoverable v-set is one interval
+  lateral_symmetry_max_symdiff: 0.10   # |R xor mirror(R)| / |R| for the lateral region, mirror: (d, v) -> (-d, -v)

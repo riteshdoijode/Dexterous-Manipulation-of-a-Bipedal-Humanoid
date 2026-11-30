@@ -1,6 +1,6 @@
 {
   "provenance": {
-    "git_commit": "92dfca3ae81c8f05807894079dd493013791e610",
+    "git_commit": "a1c50fd981a8ac69bb4b289246236553e8a12bb8",
     "git_dirty": true,
     "versions": {
       "mujoco": "4.0.1",
@@ -19,11 +19,12 @@
       "unitree_g1_oid": "b1954d9b3940949d0e0c0e003459d80befef87ea"
     },
     "platform": "Darwin arm64",
-    "config_hash": "f3e3893469ecbecf113d12cbbf2fe695b6d0926063432d483cedb44b5fc09f77",
+    "config_hash": "16f910a8233140f75f2bb6c6e62e13b48c0b90ced1b7ce699108b9b17bbffff5",
     "seeds": {},
-    "timestamp_utc": "2026-11-30T03:38:11+00:00",
+    "timestamp_utc": "2026-11-30T03:47:47+00:00",
     "argv": [
-      "experiments/run_standing.py"
+      "experiments/run_standing.py",
+      "--no-video"
     ]
   },
   "object_mass_kg": 0.5,
@@ -32,22 +33,22 @@
       1.0,
       11.0
     ],
-    "pelvis_z_dev_max_m": 0.0008574240340358807,
-    "tilt_max_deg": 0.3326616336721992,
-    "foot_slip_max_mm": 0.025388583596455277,
-    "foot_rise_max_mm": 0.0032836200303393293,
-    "foot_tilt_max_deg": 0.01359833198955949,
-    "object_drift_max_mm": 0.8844376306465351,
-    "object_min_z_m": 0.8542202645402381,
+    "pelvis_z_dev_max_m": 0.0016248868635949654,
+    "tilt_max_deg": 0.38587825425443417,
+    "foot_slip_max_mm": 0.02660886379864038,
+    "foot_rise_max_mm": 0.0033183863419466997,
+    "foot_tilt_max_deg": 0.012974836529060453,
+    "object_drift_max_mm": 0.8835706017181421,
+    "object_min_z_m": 0.8538206024055891,
     "qp_failures": 0,
-    "tau_ratio_max": 0.3520376742159398,
+    "tau_ratio_max": 0.3519394286234956,
     "body_limit_activations": 0,
-    "finger_over_range_max_rad": -0.013611355195338222,
+    "finger_over_range_max_rad": -0.013631283331881282,
     "nonfoot_floor_contacts": 0,
     "self_contact_steps": 0,
     "com_xy_std_mm": [
-      0.5103708417285134,
-      0.20724207273347342
+      0.5190782107878497,
+      0.21031040978506765
     ],
     "checks": {
       "no_fall_pelvis": true,
@@ -61,7 +62,7 @@
       "no_body_floor_contact": true
     },
     "passed": true,
-    "wall_s": 5.936441898345947,
+    "wall_s": 2.8503599166870117,
     "sim_s": 11.000000000000343
   },
   "gate": {
@@ -78,5 +79,5 @@
     "finger_over_range_max": 0.01,
     "nonfoot_floor_contacts_max": 0
   },
-  "video": "/Users/riteshdoijode/Documents/classwork/Gait and Manipulation/results/videos/m2_standing_hold.mp4"
+  "video": null
 }

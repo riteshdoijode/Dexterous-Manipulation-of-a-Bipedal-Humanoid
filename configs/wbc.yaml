@@ -1,6 +1,12 @@
 # Whole-body QP controller (src/control/wbc.py).
-mu_ctrl_factor: 0.8        # controller friction = 0.8 x simulated foot friction (inner safety margin)
+mu_ctrl_factor: 0.5        # controller friction = 0.5 x simulated foot friction (0.6) = 0.3.
+                           # With 0.8 the QP used lightly loaded contacts up to the friction limit and
+                           # MuJoCo soft-contact creep slid the unloaded foot (lateral pushes, M3 tuning).
+                           # LIP recovery needs a horizontal force ratio of only ~0.13.
 fz_min: 1.0                # [N] per foot contact point (unilateral, keeps every corner loaded)
+foot_fz_min: 20.0          # [N] per-foot minimum total normal force (neither foot nearly unloaded).
+                           # Per-point minima of 5-10 N instead shrank the forward CoP range and made
+                           # 0.3 m/s sagittal states unrecoverable; a per-foot minimum does not.
 fz_max: 400.0              # [N]
 foot_damping: 20.0         # [1/s] foot spatial-acceleration stabilisation: a_foot = -Kd v_foot
 joint_limit_horizon: 0.05  # [s] acceleration bounds keep q inside limits over this horizon
