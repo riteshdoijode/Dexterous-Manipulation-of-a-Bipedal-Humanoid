@@ -32,15 +32,15 @@ push:
   include_zero: true                    # an unpushed condition is always evaluated
   candidate_impulses_Ns: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20]
   target_fall_rates_A: [0.10, 0.37, 0.63, 0.90]   # pick the candidate closest to each target (distinct)
-  magnitudes_Ns: null                   # CALIBRATE (method A, calibration seeds)
+  magnitudes_Ns: [4, 10, 14, 20]                   # CALIBRATE (method A, calibration seeds)
 scheduler:
   d_min_candidates: [0.0, 0.1, 0.2, 0.3, 0.5]
-  d_min: null                           # CALIBRATE: max pooled task success over all conditions (incl. zero push)
+  d_min: 0.5                           # CALIBRATE: max pooled task success over all conditions (incl. zero push)
                                         # on calibration seeds; ties -> lower mean completion time
   hysteresis: 0.05
   period_steps: 10                      # 50 Hz
 baseline_B:
-  s_B: null                             # CALIBRATE: s such that B's mean completion time (completed trials,
+  s_B: 0.3617                             # CALIBRATE: s such that B's mean completion time (completed trials,
                                         # all conditions pooled, calibration seeds) matches C's (bisection)
   bisection_iters: 6
 headline:

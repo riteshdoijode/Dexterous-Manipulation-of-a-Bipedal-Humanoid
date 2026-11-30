@@ -1,0 +1,27 @@
+[calibration_stage1] A: n=1100 fall {0.0: np.float64(0.0), 2.0: np.float64(0.0), 4.0: np.float64(0.16), 6.0: np.float64(0.19), 8.0: np.float64(0.25), 10.0: np.float64(0.45), 12.0: np.float64(0.56), 14.0: np.float64(0.65), 16.0: np.float64(0.74), 18.0: np.float64(0.86), 20.0: np.float64(0.92)} success {0.0: np.float64(1.0), 2.0: np.float64(1.0), 4.0: np.float64(0.84), 6.0: np.float64(0.81), 8.0: np.float64(0.75), 10.0: np.float64(0.55), 12.0: np.float64(0.44), 14.0: np.float64(0.34), 16.0: np.float64(0.26), 18.0: np.float64(0.14), 20.0: np.float64(0.08)} (92s)
+stage 1: A fall rates {2: 0.0, 4: 0.16, 6: 0.19, 8: 0.25, 10: 0.45, 12: 0.56, 14: 0.65, 16: 0.74, 18: 0.86, 20: 0.92} -> magnitudes [4, 10, 14, 20]
+[calibration_stage2_dmin0] C: n=500 fall {0.0: np.float64(0.0), 4.0: np.float64(0.01), 10.0: np.float64(0.31), 14.0: np.float64(0.6), 20.0: np.float64(1.0)} success {0.0: np.float64(1.0), 4.0: np.float64(0.99), 10.0: np.float64(0.69), 14.0: np.float64(0.4), 20.0: np.float64(0.0)} (44s)
+stage 2: d_min=0.0: {'success': 0.616, 'fall': 0.384, 'mean_completion_s': 0.7519805194805202}
+[calibration_stage2_dmin0.1] C: n=500 fall {0.0: np.float64(0.0), 4.0: np.float64(0.01), 10.0: np.float64(0.3), 14.0: np.float64(0.59), 20.0: np.float64(1.0)} success {0.0: np.float64(1.0), 4.0: np.float64(0.99), 10.0: np.float64(0.7), 14.0: np.float64(0.41), 20.0: np.float64(0.0)} (45s)
+stage 2: d_min=0.1: {'success': 0.62, 'fall': 0.38, 'mean_completion_s': 0.8052064516129036}
+[calibration_stage2_dmin0.2] C: n=500 fall {0.0: np.float64(0.0), 4.0: np.float64(0.0), 10.0: np.float64(0.29), 14.0: np.float64(0.59), 20.0: np.float64(1.0)} success {0.0: np.float64(1.0), 4.0: np.float64(1.0), 10.0: np.float64(0.71), 14.0: np.float64(0.41), 20.0: np.float64(0.0)} (46s)
+stage 2: d_min=0.2: {'success': 0.624, 'fall': 0.376, 'mean_completion_s': 0.8521602564102565}
+[calibration_stage2_dmin0.3] C: n=500 fall {0.0: np.float64(0.0), 4.0: np.float64(0.0), 10.0: np.float64(0.29), 14.0: np.float64(0.59), 20.0: np.float64(1.0)} success {0.0: np.float64(1.0), 4.0: np.float64(1.0), 10.0: np.float64(0.71), 14.0: np.float64(0.41), 20.0: np.float64(0.0)} (52s)
+stage 2: d_min=0.3: {'success': 0.624, 'fall': 0.376, 'mean_completion_s': 0.9331474358974359}
+[calibration_stage2_dmin0.5] C: n=500 fall {0.0: np.float64(0.0), 4.0: np.float64(0.0), 10.0: np.float64(0.29), 14.0: np.float64(0.58), 20.0: np.float64(1.0)} success {0.0: np.float64(1.0), 4.0: np.float64(1.0), 10.0: np.float64(0.71), 14.0: np.float64(0.42), 20.0: np.float64(0.0)} (53s)
+stage 2: d_min=0.5: {'success': 0.626, 'fall': 0.374, 'mean_completion_s': 1.1414888178913696}
+stage 2 -> d_min 0.5
+[calibration_stage3_sB0.5250] B: n=500 fall {0.0: np.float64(0.0), 4.0: np.float64(0.0), 10.0: np.float64(0.26), 14.0: np.float64(0.54), 20.0: np.float64(1.0)} success {0.0: np.float64(1.0), 4.0: np.float64(1.0), 10.0: np.float64(0.74), 14.0: np.float64(0.44), 20.0: np.float64(0.0)} (44s)
+stage 3: s_B=0.5250 T_B=0.824 (target T_C=1.141)
+[calibration_stage3_sB0.2875] B: n=500 fall {0.0: np.float64(0.0), 4.0: np.float64(0.0), 10.0: np.float64(0.25), 14.0: np.float64(0.54), 20.0: np.float64(1.0)} success {0.0: np.float64(1.0), 4.0: np.float64(1.0), 10.0: np.float64(0.75), 14.0: np.float64(0.46), 20.0: np.float64(0.0)} (52s)
+stage 3: s_B=0.2875 T_B=1.424 (target T_C=1.141)
+[calibration_stage3_sB0.4062] B: n=500 fall {0.0: np.float64(0.0), 4.0: np.float64(0.0), 10.0: np.float64(0.24), 14.0: np.float64(0.54), 20.0: np.float64(1.0)} success {0.0: np.float64(1.0), 4.0: np.float64(1.0), 10.0: np.float64(0.76), 14.0: np.float64(0.46), 20.0: np.float64(0.0)} (46s)
+stage 3: s_B=0.4062 T_B=1.032 (target T_C=1.141)
+[calibration_stage3_sB0.3469] B: n=500 fall {0.0: np.float64(0.0), 4.0: np.float64(0.0), 10.0: np.float64(0.24), 14.0: np.float64(0.54), 20.0: np.float64(1.0)} success {0.0: np.float64(1.0), 4.0: np.float64(1.0), 10.0: np.float64(0.76), 14.0: np.float64(0.46), 20.0: np.float64(0.0)} (55s)
+stage 3: s_B=0.3469 T_B=1.192 (target T_C=1.141)
+[calibration_stage3_sB0.3766] B: n=500 fall {0.0: np.float64(0.0), 4.0: np.float64(0.0), 10.0: np.float64(0.22), 14.0: np.float64(0.53), 20.0: np.float64(1.0)} success {0.0: np.float64(1.0), 4.0: np.float64(1.0), 10.0: np.float64(0.78), 14.0: np.float64(0.47), 20.0: np.float64(0.0)} (54s)
+stage 3: s_B=0.3766 T_B=1.106 (target T_C=1.141)
+[calibration_stage3_sB0.3617] B: n=500 fall {0.0: np.float64(0.0), 4.0: np.float64(0.0), 10.0: np.float64(0.23), 14.0: np.float64(0.53), 20.0: np.float64(1.0)} success {0.0: np.float64(1.0), 4.0: np.float64(1.0), 10.0: np.float64(0.77), 14.0: np.float64(0.47), 20.0: np.float64(0.0)} (47s)
+stage 3: s_B=0.3617 T_B=1.148 (target T_C=1.141)
+stage 3 -> s_B 0.36171875000000003
+wrote /Users/riteshdoijode/Documents/classwork/Gait and Manipulation/results/calibration.json
