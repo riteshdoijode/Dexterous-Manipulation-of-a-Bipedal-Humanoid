@@ -1,6 +1,6 @@
 {
   "provenance": {
-    "git_commit": "ab75f780f345f0bd341953d2a767028776a95c2b",
+    "git_commit": "c1cc785f899eae1694c2de877c377241a81d97d6",
     "git_dirty": true,
     "versions": {
       "mujoco": "4.0.1",
@@ -19,9 +19,9 @@
       "unitree_g1_oid": "b1954d9b3940949d0e0c0e003459d80befef87ea"
     },
     "platform": "Darwin arm64",
-    "config_hash": "ff2e333685bb806ab0ea631aeefd78c7f86ca219e4797df7267f45ad05706aae",
+    "config_hash": "bb6b00820e0cfd518f22f83469deeff690d5fe783c338758de78c6cc113bedd6",
     "seeds": {},
-    "timestamp_utc": "2026-11-30T04:04:39+00:00",
+    "timestamp_utc": "2026-11-30T04:12:02+00:00",
     "argv": [
       "experiments/run_standing.py",
       "--no-video"
@@ -33,22 +33,22 @@
       1.0,
       11.0
     ],
-    "pelvis_z_dev_max_m": 0.0011824872373569217,
-    "tilt_max_deg": 0.061791243553093046,
-    "foot_slip_max_mm": 0.036981013028863585,
-    "foot_rise_max_mm": 0.0025779918377197286,
-    "foot_tilt_max_deg": 0.03734924855629337,
-    "object_drift_max_mm": 0.6871931374145234,
-    "object_min_z_m": 0.8591788109383591,
+    "pelvis_z_dev_max_m": 0.0011813200461872064,
+    "tilt_max_deg": 0.07151714022750288,
+    "foot_slip_max_mm": 0.08275625498266037,
+    "foot_rise_max_mm": 0.0028743863630664723,
+    "foot_tilt_max_deg": 0.06714324246199316,
+    "object_drift_max_mm": 0.6959087672634835,
+    "object_min_z_m": 0.8583428128301425,
     "qp_failures": 0,
-    "tau_ratio_max": 0.3555226246482084,
+    "tau_ratio_max": 0.3341375778689907,
     "body_limit_activations": 0,
-    "finger_over_range_max_rad": -0.0128989480549556,
+    "finger_over_range_max_rad": -0.012936416801706856,
     "nonfoot_floor_contacts": 0,
     "self_contact_steps": 0,
     "com_xy_std_mm": [
-      0.08779997224368814,
-      0.03177438548068444
+      0.18774039091164255,
+      0.031820667809724
     ],
     "checks": {
       "no_fall_pelvis": true,
@@ -62,7 +62,7 @@
       "no_body_floor_contact": true
     },
     "passed": true,
-    "wall_s": 2.682615041732788,
+    "wall_s": 2.813190221786499,
     "sim_s": 11.000000000000343
   },
   "gate": {

@@ -37,7 +37,9 @@ reorient:
   # while moving from the near-body hold pose to an extended presentation pose.
   # Rejected: 90 deg roll about the forward axis (any vertical-palm hold dropped the box with
   # both Dex3-1 and Allegro, results/grasp_probe/*_mujoco4.json); +/-90 deg yaw (IK-infeasible).
-  hold_pos: [0.28, -0.20, 0.86]      # grasp-site position [m], world frame
+  # Poses are given for the nominal stance; the hand task is defined RELATIVE TO THE PELVIS
+  # (reference = current pelvis pose x nominal relative pose), so it moves with whole-body sway.
+  hold_pos: [0.28, -0.20, 0.86]      # grasp-site position [m] at the nominal stance
   hold_rpy_deg: [90.0, 0.0, 0.0]     # palm up: fingers forward, thumb on top of the box
   present_pos: [0.40, -0.20, 0.95]
   axis: [0.0, 0.0, 1.0]

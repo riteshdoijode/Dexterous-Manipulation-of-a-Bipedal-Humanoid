@@ -67,7 +67,9 @@ class RegionRunner:
         # posture regularisation: COM offsets are realised mainly by the legs (ankle/hip lean)
         cost = np.full(m.nv, 5.0)
         cost[:6] = 0.0
-        for a in [*self.ep.i.leg_act, *self.ep.i.arm_act[self.ep.side]]:
+        # Initial states: the body leans through the legs; both arms stay at their nominal
+        # configuration relative to the torso (same posture family in every load condition).
+        for a in self.ep.i.leg_act:
             cost[self.ep.i.act_dof[a]] = 0.05
         cost[self.ep.i.nv_robot:] = 0.0
         self.posture_cost = cost
@@ -77,6 +79,7 @@ class RegionRunner:
 
     # -------------------------------------------------------------- initial state
     def hand_ref_at(self, t: float):
+        """Task reference at time t, in the nominal frame (Episode maps it to the current pelvis frame)."""
         if self.load.arm == "neutral":
             return None, None
         man = self.load.manip
@@ -92,8 +95,7 @@ class RegionRunner:
         """Whole-body configuration whose robot+object CoM is at nominal + delta * axis."""
         ep, i = self.ep, self.ep.i
         target_tot = self.c_nom + delta * AXIS_VEC[axis]
-        href, _ = self.hand_ref_at(0.0)
-        hand_targets = None if href is None else {ep.side: (href.pos, href.rot)}
+        hand_targets = None  # arm fixed relative to the torso via the posture cost
         robot_target = target_tot.copy()
         q, info = q_init.copy(), {}
         for _ in range(3):  # fixed point: robot CoM target so that robot+object CoM hits the target
@@ -141,7 +143,14 @@ class RegionRunner:
             mujoco.mj_differentiatePos(ep.m, tang, eps, q, q2)
             qd_prior = tang * v
         href, _ = self.hand_ref_at(0.0)
-        hand = None if href is None else (i.grasp_site[ep.side], np.concatenate([href.vel, href.angvel]))
+        hand = None
+        if href is not None and self.load.manip is not None:
+            # hand twist = body-induced twist (posture-family tangent) + task twist at p0
+            gs = i.grasp_site[ep.side]
+            jp, jr = np.zeros((3, ep.m.nv)), np.zeros((3, ep.m.nv))
+            mujoco.mj_jacSite(ep.m, d, jp, jr, gs)
+            body_tw = np.concatenate([jp, jr]) @ (qd_prior if qd_prior is not None else np.zeros(ep.m.nv))
+            hand = (gs, body_tw + np.concatenate([href.vel, href.angvel]))
         vel = np.zeros(3)
         vel[:2] = v * AXIS_VEC[axis]
         qd = com_velocity_qdot(ep.b, d, vel, object_mass=self.obj_mass, hand=hand, qd_prior=qd_prior)
@@ -202,8 +211,12 @@ class RegionRunner:
                 if np.sum(L.nonfoot_floor) > fail["nonfoot_floor_contacts"]:
                     reason = "body_floor_contact"
                     break
+        hv = np.asarray(ep.log.hand_vel)
+        meas_acc = 0.0
+        if len(hv) > 12:  # measured hand acceleration, 10-step (20 ms) finite difference
+            meas_acc = float(np.max(np.linalg.norm(hv[10:] - hv[:-10], axis=1) / (10 * ep.m.opt.timestep)))
         res = TrialResult(delta=delta, v=v, recoverable=False, reason=reason, t_end=ep.t - t0, peak_hand_acc=peak_acc,
-                          extra={"ik_hand_err": info.get("hand_err_ik", np.nan)})
+                          extra={"ik_hand_err": info.get("hand_err_ik", np.nan), "meas_hand_acc": meas_acc})
         ct = np.asarray(ep.log.com_total)
         res.dropped = bool(self.obj_mass > 0 and np.min(ep.log.obj_z) < 0.5)
         if reason == "ok":
@@ -232,6 +245,7 @@ def _worker_init(cfg: dict) -> None:
 def _runner(load: Load) -> RegionRunner:
     k = load.key()
     if k not in _RUNNERS:
+        _RUNNERS.clear()  # loads are processed one at a time; keep memory bounded
         _RUNNERS[k] = RegionRunner(_CFG, load)
     return _RUNNERS[k]
 
@@ -241,7 +255,8 @@ def run_trial_job(args) -> dict:
     r = _runner(load).run(axis, delta, v, horizon)
     return {"delta": r.delta, "v": r.v, "recoverable": r.recoverable, "reason": r.reason, "t_end": r.t_end,
             "final_com_err": r.final_com_err, "final_com_vel": r.final_com_vel, "dropped": r.dropped,
-            "peak_hand_acc": r.peak_hand_acc, "ik_hand_err": r.extra.get("ik_hand_err")}
+            "peak_hand_acc": r.peak_hand_acc, "ik_hand_err": r.extra.get("ik_hand_err"),
+            "meas_hand_acc": r.extra.get("meas_hand_acc", 0.0)}
 
 
 def support_geometry(ep: Episode, axis: str) -> tuple[float, float, float]:
@@ -339,13 +354,20 @@ def compute_region(pool, cfg: dict, load: Load, axis: str, quick: bool = False, 
         "grid": {"delta": deltas.tolist(), "v": vs.tolist(), "recoverable": rec.astype(int).tolist(),
                  "reason": [[r["reason"] for r in rows[k * len(vs):(k + 1) * len(vs)]] for k in range(len(deltas))],
                  "dropped": [[bool(r["dropped"]) for r in rows[k * len(vs):(k + 1) * len(vs)]] for k in range(len(deltas))],
-                 "peak_hand_acc": float(max(r["peak_hand_acc"] for r in rows))},
+                 "peak_hand_acc": float(max(r["peak_hand_acc"] for r in rows)),
+                 "meas_hand_acc_median": _pct([r["meas_hand_acc"] for r in rows if r["reason"] != "ik_infeasible"], 50),
+                 "meas_hand_acc_p95": _pct([r["meas_hand_acc"] for r in rows if r["reason"] != "ik_infeasible"], 95)},
         "column_stats": stats,
         "n_trials": len(rows) + len(refine_rows),
         "boundary_raw": {"delta": deltas.tolist(), "v_lo": [None if not np.isfinite(x) else float(x) for x in v_lo],
                          "v_hi": [None if not np.isfinite(x) else float(x) for x in v_hi]},
     }
     return out
+
+
+def _pct(x, q):
+    x = [v for v in x if v is not None]
+    return float(np.percentile(x, q)) if x else None
 
 
 def boundary_from_result(res: dict, L: float, omega: float) -> RegionBoundary:

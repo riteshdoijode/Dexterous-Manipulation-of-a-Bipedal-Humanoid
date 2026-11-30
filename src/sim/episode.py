@@ -58,6 +58,7 @@ class StepLog:
     nonfoot_floor: list = field(default_factory=list)
     self_contacts: list = field(default_factory=list)
     solve_ms: list = field(default_factory=list)
+    hand_vel: list = field(default_factory=list)       # grasp-site linear velocity (world)
 
     def arrays(self) -> dict:
         return {k: np.asarray(v) for k, v in self.__dict__.items()}
@@ -121,6 +122,7 @@ class Episode:
         mujoco.mj_forward(self.m, dd)
         self.com_z = float(dd.subtree_com[self.i.pelvis][2])
         self.pelvis_R = dd.xmat[self.i.pelvis].reshape(3, 3).copy()
+        self.pelvis_p = dd.xpos[self.i.pelvis].copy()
         self.torso_R = dd.xmat[self.i.torso].reshape(3, 3).copy()
         self.c_des_xy = self.fr.support_center.copy()
         self.snapshot = None
@@ -237,11 +239,27 @@ class Episode:
         ph = float(np.clip(phase, 0.0, 1.0))
         return np.array([np.interp(ph, self.path_p, self.path_q[:, j]) for j in range(self.path_q.shape[1])])
 
+    def to_pelvis_frame(self, h: HandRef) -> HandRef:
+        """Map a task reference given in the nominal frame to the current pelvis frame.
+
+        The manipulation task is defined relative to the pelvis: hand = T_pelvis(t) T_pelvis_nom^-1
+        hand_nom. The reference velocity includes the pelvis motion at the hand point, so the hand
+        task does not resist whole-body sway; at the nominal pelvis pose this is the world task."""
+        d, i = self.d, self.i
+        Rp = d.xmat[i.pelvis].reshape(3, 3)
+        A = Rp @ self.pelvis_R.T
+        pos = d.xpos[i.pelvis] + A @ (h.pos - self.pelvis_p)
+        jp, jr = np.zeros((3, self.m.nv)), np.zeros((3, self.m.nv))
+        mujoco.mj_jac(self.m, d, jp, jr, pos, i.pelvis)
+        v_pt, w_p = jp @ d.qvel, jr @ d.qvel
+        return HandRef(pos=pos, rot=A @ h.rot, vel=v_pt + A @ h.vel, angvel=w_p + A @ h.angvel,
+                       acc=A @ h.acc, angacc=A @ h.angacc)
+
     def refs(self, hand: HandRef | None, phase: float | None = None) -> WBCRefs:
         if self.arm_mode == "neutral":
             hand = None  # arms held by the posture task only
-        elif hand is None:
-            hand = self.traj.ref(0.0)
+        else:
+            hand = self.to_pelvis_frame(hand if hand is not None else self.traj.ref(0.0))
         return WBCRefs(com=self.com_target(), pelvis_rot=self.pelvis_R, torso_rot=self.torso_R,
                        hand=hand, posture=self.posture_at(phase))
 
@@ -311,6 +329,10 @@ class Episode:
         fr = np.array([self.m.jnt_range[self.m.actuator_trnid[a, 0]] for a in fa])
         L.finger_over_range.append(float(np.max(np.maximum(fr[:, 0] - fq, fq - fr[:, 1]))))
         L.solve_ms.append(out.solve_time_s * 1e3)
+        gs = self.i.grasp_site[self.side]
+        jp = np.zeros((3, self.m.nv))
+        mujoco.mj_jacSite(self.m, d, jp, None, gs)
+        L.hand_vel.append(jp @ d.qvel)
 
     def render_frame(self, renderer) -> np.ndarray:
         return renderer.render(self.d)

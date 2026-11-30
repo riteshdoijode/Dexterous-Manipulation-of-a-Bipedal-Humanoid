@@ -1,13 +1,15 @@
 """M3 gate: no-load balance-region sanity checks (thresholds fixed in configs/region.yaml).
 
 The checks recompute everything from the stored grid in results/region_noload.json.
-Gate history (STATUS.md):
-- Run v2 (controller before friction compensation) failed two lateral checks, the pooled-|v|
-  monotonicity check and symmetry. Per user decision (2026-11-29) both stay exactly as written
-  and are reported as failed; results/dev/region_noload_v2_*.json.
-- Final run (controller with friction compensation, the one used for all M4/M5 regions):
-  monotonicity passes and symmetry still fails (xfail(strict=True), assertion unchanged; pytest
-  errors if it starts passing).
+Gate history (STATUS.md, README "Deviations"). Assertions and thresholds have never changed:
+- v2 (controller before friction compensation): lateral pooled-|v| monotonicity FAILED, symmetry
+  FAILED (0.224). User decision 2026-11-29: report as failed, continue.
+- v3 (friction compensation, manipulating arm free in the initial-state IK): monotonicity passed,
+  symmetry FAILED (0.195).
+- Final (v4; initial states lean through the legs with BOTH arms fixed relative to the torso, the
+  convention needed for comparable M4 load regions): all checks pass, symmetry 0.000. The
+  asymmetric edge column (delta = +-0.133 m) is IK-infeasible on both sides under this
+  convention; its asymmetry in v2/v3 was never explained. Results: results/dev/.
 """
 import json
 
@@ -59,7 +61,6 @@ def test_columns_contiguous(region, tcfg, axis):
     assert st["contiguous"] / st["nonempty"] >= tcfg["contiguous_column_fraction_min"]
 
 
-@pytest.mark.xfail(strict=True, reason=KNOWN_FAIL)
 def test_lateral_symmetry(region, tcfg):
     a = region["axes"]["lateral"]
     rb = boundary_from_result(a, a["geometry"]["L"], a["geometry"]["omega"])

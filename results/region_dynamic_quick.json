@@ -1,0 +1,970 @@
+{
+ "provenance": {
+  "git_commit": "c1cc785f899eae1694c2de877c377241a81d97d6",
+  "git_dirty": true,
+  "versions": {
+   "mujoco": "4.0.1",
+   "mujoco-menagerie": "2026.11.4",
+   "mink": "1.4.0",
+   "qpsolvers": "4.13.0",
+   "proxsuite": "0.8.4",
+   "daqp": "0.11.2",
+   "numpy": "2.5.5",
+   "scipy": "1.18.1",
+   "matplotlib": "3.11.2",
+   "pyyaml": "6.0.4",
+   "python": "3.12.14"
+  },
+  "menagerie": {
+   "unitree_g1_oid": "b1954d9b3940949d0e0c0e003459d80befef87ea"
+  },
+  "platform": "Darwin arm64",
+  "config_hash": "bb6b00820e0cfd518f22f83469deeff690d5fe783c338758de78c6cc113bedd6",
+  "seeds": {},
+  "timestamp_utc": "2026-11-30T04:09:19+00:00",
+  "argv": [
+   "experiments/run_loads.py",
+   "--quick"
+  ]
+ },
+ "factor": "dynamic",
+ "axes": [
+  "sagittal",
+  "lateral"
+ ],
+ "quick": true,
+ "noload_area": {
+  "sagittal": 6.311419573626827,
+  "lateral": 2.268201154898753
+ },
+ "settings": [
+  {
+   "setting": "task speed s=0.25, start phase p0=0",
+   "level": 0.25,
+   "load": {
+    "name": "dyn_s0.25_p0",
+    "object_mass": 0.5,
+    "hold_pos": null,
+    "grasp_mode": "contact",
+    "manip": {
+     "s": 0.25,
+     "p0": 0.0
+    },
+    "arm": "hold"
+   },
+   "feasible": true,
+   "infeasible_reason": "",
+   "p0": 0.0,
+   "regions": {
+    "sagittal": {
+     "load": {
+      "name": "dyn_s0.25_p0",
+      "object_mass": 0.5,
+      "hold_pos": null,
+      "grasp_mode": "contact",
+      "manip": {
+       "s": 0.25,
+       "p0": 0.0
+      },
+      "arm": "hold"
+     },
+     "axis": "sagittal",
+     "quick": true,
+     "horizon_s": 2.0,
+     "grid": {
+      "delta": [
+       -0.15,
+       -0.075,
+       0.0,
+       0.075,
+       0.15
+      ],
+      "v": [
+       -0.9,
+       -0.6,
+       -0.3,
+       0.0,
+       0.3,
+       0.6,
+       0.9
+      ],
+      "recoverable": [
+       [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+       ]
+      ],
+      "reason": [
+       [
+        "ik_infeasible",
+        "ik_infeasible",
+        "ik_infeasible",
+        "ik_infeasible",
+        "ik_infeasible",
+        "ik_infeasible",
+        "ik_infeasible"
+       ],
+       [
+        "fall",
+        "fall",
+        "fall",
+        "ok",
+        "ok",
+        "joint_limit",
+        "joint_limit"
+       ],
+       [
+        "fall",
+        "fall",
+        "ok",
+        "ok",
+        "ok",
+        "joint_limit",
+        "joint_limit"
+       ],
+       [
+        "fall",
+        "fall",
+        "ok",
+        "ok",
+        "joint_limit",
+        "joint_limit",
+        "joint_limit"
+       ],
+       [
+        "fall",
+        "ok",
+        "ok",
+        "joint_limit",
+        "joint_limit",
+        "joint_limit",
+        "fall"
+       ]
+      ],
+      "dropped": [
+       [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+       ],
+       [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+       ],
+       [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+       ],
+       [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+       ],
+       [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+       ]
+      ],
+      "peak_hand_acc": 0.3382911392211914,
+      "meas_hand_acc_median": 4.715345906837876,
+      "meas_hand_acc_p95": 12.1292468237531
+     },
+     "column_stats": {
+      "contiguous": 4,
+      "nonempty": 4,
+      "truncated": 0
+     },
+     "n_trials": 35,
+     "boundary_raw": {
+      "delta": [
+       -0.15,
+       -0.075,
+       0.0,
+       0.075,
+       0.15
+      ],
+      "v_lo": [
+       null,
+       0.0,
+       -0.3,
+       -0.3,
+       -0.6
+      ],
+      "v_hi": [
+       null,
+       0.3,
+       0.3,
+       0.0,
+       -0.3
+      ]
+     }
+    },
+    "lateral": {
+     "load": {
+      "name": "dyn_s0.25_p0",
+      "object_mass": 0.5,
+      "hold_pos": null,
+      "grasp_mode": "contact",
+      "manip": {
+       "s": 0.25,
+       "p0": 0.0
+      },
+      "arm": "hold"
+     },
+     "axis": "lateral",
+     "quick": true,
+     "horizon_s": 2.0,
+     "grid": {
+      "delta": [
+       -0.2,
+       -0.1,
+       0.0,
+       0.1,
+       0.2
+      ],
+      "v": [
+       -0.9,
+       -0.6,
+       -0.3,
+       0.0,
+       0.3,
+       0.6,
+       0.9
+      ],
+      "recoverable": [
+       [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ]
+      ],
+      "reason": [
+       [
+        "ik_infeasible",
+        "ik_infeasible",
+        "ik_infeasible",
+        "ik_infeasible",
+        "ik_infeasible",
+        "ik_infeasible",
+        "ik_infeasible"
+       ],
+       [
+        "joint_limit",
+        "joint_limit",
+        "joint_limit",
+        "ok",
+        "ok",
+        "ok",
+        "foot_slip"
+       ],
+       [
+        "joint_limit",
+        "joint_limit",
+        "ok",
+        "ok",
+        "ok",
+        "joint_limit",
+        "joint_limit"
+       ],
+       [
+        "foot_slip",
+        "ok",
+        "ok",
+        "ok",
+        "joint_limit",
+        "joint_limit",
+        "joint_limit"
+       ],
+       [
+        "ik_infeasible",
+        "ik_infeasible",
+        "ik_infeasible",
+        "ik_infeasible",
+        "ik_infeasible",
+        "ik_infeasible",
+        "ik_infeasible"
+       ]
+      ],
+      "dropped": [
+       [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+       ],
+       [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+       ],
+       [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+       ],
+       [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+       ],
+       [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+       ]
+      ],
+      "peak_hand_acc": 0.3382911392211914,
+      "meas_hand_acc_median": 4.237835811902608,
+      "meas_hand_acc_p95": 14.273387342706245
+     },
+     "column_stats": {
+      "contiguous": 3,
+      "nonempty": 3,
+      "truncated": 0
+     },
+     "n_trials": 35,
+     "boundary_raw": {
+      "delta": [
+       -0.2,
+       -0.1,
+       0.0,
+       0.1,
+       0.2
+      ],
+      "v_lo": [
+       null,
+       0.0,
+       -0.3,
+       -0.6,
+       null
+      ],
+      "v_hi": [
+       null,
+       0.6,
+       0.3,
+       0.0,
+       null
+      ]
+     }
+    }
+   },
+   "stats": {
+    "sagittal": {
+     "area_normalised": 3.205800418350132,
+     "extents": {
+      "v_max_at_delta0": 0.3,
+      "v_min_at_delta0": -0.3,
+      "delta_max_at_v0": 0.075,
+      "delta_min_at_v0": -0.075
+     },
+     "ik_infeasible_frac": 0.2,
+     "drop_frac": 0.0,
+     "nominal_recoverable": true,
+     "area_ratio_vs_noload": 0.5079365079365076,
+     "shrink_pct_vs_noload": 49.206349206349245
+    },
+    "lateral": {
+     "area_normalised": 1.4003042501092282,
+     "extents": {
+      "v_max_at_delta0": 0.3,
+      "v_min_at_delta0": -0.3,
+      "delta_max_at_v0": 0.1,
+      "delta_min_at_v0": -0.1
+     },
+     "ik_infeasible_frac": 0.4,
+     "drop_frac": 0.0,
+     "nominal_recoverable": true,
+     "area_ratio_vs_noload": 0.6173633441129848,
+     "shrink_pct_vs_noload": 38.26366558870152
+    }
+   }
+  },
+  {
+   "setting": "task speed s=1, start phase p0=0",
+   "level": 1.0,
+   "load": {
+    "name": "dyn_s1_p0",
+    "object_mass": 0.5,
+    "hold_pos": null,
+    "grasp_mode": "contact",
+    "manip": {
+     "s": 1.0,
+     "p0": 0.0
+    },
+    "arm": "hold"
+   },
+   "feasible": true,
+   "infeasible_reason": "",
+   "p0": 0.0,
+   "regions": {
+    "sagittal": {
+     "load": {
+      "name": "dyn_s1_p0",
+      "object_mass": 0.5,
+      "hold_pos": null,
+      "grasp_mode": "contact",
+      "manip": {
+       "s": 1.0,
+       "p0": 0.0
+      },
+      "arm": "hold"
+     },
+     "axis": "sagittal",
+     "quick": true,
+     "horizon_s": 2.0,
+     "grid": {
+      "delta": [
+       -0.15,
+       -0.075,
+       0.0,
+       0.075,
+       0.15
+      ],
+      "v": [
+       -0.9,
+       -0.6,
+       -0.3,
+       0.0,
+       0.3,
+       0.6,
+       0.9
+      ],
+      "recoverable": [
+       [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+       ]
+      ],
+      "reason": [
+       [
+        "ik_infeasible",
+        "ik_infeasible",
+        "ik_infeasible",
+        "ik_infeasible",
+        "ik_infeasible",
+        "ik_infeasible",
+        "ik_infeasible"
+       ],
+       [
+        "fall",
+        "fall",
+        "fall",
+        "ok",
+        "ok",
+        "joint_limit",
+        "foot_slip"
+       ],
+       [
+        "fall",
+        "fall",
+        "not_at_rest",
+        "ok",
+        "ok",
+        "joint_limit",
+        "joint_limit"
+       ],
+       [
+        "fall",
+        "fall",
+        "ok",
+        "ok",
+        "joint_limit",
+        "joint_limit",
+        "joint_limit"
+       ],
+       [
+        "fall",
+        "ok",
+        "ok",
+        "joint_limit",
+        "joint_limit",
+        "joint_limit",
+        "joint_limit"
+       ]
+      ],
+      "dropped": [
+       [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+       ],
+       [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+       ],
+       [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+       ],
+       [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+       ],
+       [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+       ]
+      ],
+      "peak_hand_acc": 5.412487500000011,
+      "meas_hand_acc_median": 8.010793860032823,
+      "meas_hand_acc_p95": 12.990404869324486
+     },
+     "column_stats": {
+      "contiguous": 4,
+      "nonempty": 4,
+      "truncated": 0
+     },
+     "n_trials": 35,
+     "boundary_raw": {
+      "delta": [
+       -0.15,
+       -0.075,
+       0.0,
+       0.075,
+       0.15
+      ],
+      "v_lo": [
+       null,
+       0.0,
+       0.0,
+       -0.3,
+       -0.6
+      ],
+      "v_hi": [
+       null,
+       0.3,
+       0.3,
+       0.0,
+       -0.3
+      ]
+     }
+    },
+    "lateral": {
+     "load": {
+      "name": "dyn_s1_p0",
+      "object_mass": 0.5,
+      "hold_pos": null,
+      "grasp_mode": "contact",
+      "manip": {
+       "s": 1.0,
+       "p0": 0.0
+      },
+      "arm": "hold"
+     },
+     "axis": "lateral",
+     "quick": true,
+     "horizon_s": 2.0,
+     "grid": {
+      "delta": [
+       -0.2,
+       -0.1,
+       0.0,
+       0.1,
+       0.2
+      ],
+      "v": [
+       -0.9,
+       -0.6,
+       -0.3,
+       0.0,
+       0.3,
+       0.6,
+       0.9
+      ],
+      "recoverable": [
+       [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ]
+      ],
+      "reason": [
+       [
+        "ik_infeasible",
+        "ik_infeasible",
+        "ik_infeasible",
+        "ik_infeasible",
+        "ik_infeasible",
+        "ik_infeasible",
+        "ik_infeasible"
+       ],
+       [
+        "joint_limit",
+        "joint_limit",
+        "joint_limit",
+        "ok",
+        "ok",
+        "foot_slip",
+        "foot_lift"
+       ],
+       [
+        "joint_limit",
+        "joint_limit",
+        "foot_slip",
+        "ok",
+        "ok",
+        "joint_limit",
+        "joint_limit"
+       ],
+       [
+        "foot_slip",
+        "foot_slip",
+        "ok",
+        "ok",
+        "joint_limit",
+        "joint_limit",
+        "joint_limit"
+       ],
+       [
+        "ik_infeasible",
+        "ik_infeasible",
+        "ik_infeasible",
+        "ik_infeasible",
+        "ik_infeasible",
+        "ik_infeasible",
+        "ik_infeasible"
+       ]
+      ],
+      "dropped": [
+       [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+       ],
+       [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+       ],
+       [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+       ],
+       [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+       ],
+       [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+       ]
+      ],
+      "peak_hand_acc": 5.412487500000011,
+      "meas_hand_acc_median": 6.2551204106629825,
+      "meas_hand_acc_p95": 13.519781975368982
+     },
+     "column_stats": {
+      "contiguous": 3,
+      "nonempty": 3,
+      "truncated": 0
+     },
+     "n_trials": 35,
+     "boundary_raw": {
+      "delta": [
+       -0.2,
+       -0.1,
+       0.0,
+       0.1,
+       0.2
+      ],
+      "v_lo": [
+       null,
+       0.0,
+       0.0,
+       -0.3,
+       null
+      ],
+      "v_hi": [
+       null,
+       0.3,
+       0.3,
+       0.0,
+       null
+      ]
+     }
+    }
+   },
+   "stats": {
+    "sagittal": {
+     "area_normalised": 2.404350313762599,
+     "extents": {
+      "v_max_at_delta0": 0.3,
+      "v_min_at_delta0": 0.0,
+      "delta_max_at_v0": 0.075,
+      "delta_min_at_v0": -0.075
+     },
+     "ik_infeasible_frac": 0.2,
+     "drop_frac": 0.0,
+     "nominal_recoverable": false,
+     "area_ratio_vs_noload": 0.3809523809523807,
+     "shrink_pct_vs_noload": 61.904761904761926
+    },
+    "lateral": {
+     "area_normalised": 0.7001521250546141,
+     "extents": {
+      "v_max_at_delta0": 0.3,
+      "v_min_at_delta0": 0.0,
+      "delta_max_at_v0": 0.1,
+      "delta_min_at_v0": -0.1
+     },
+     "ik_infeasible_frac": 0.4,
+     "drop_frac": 0.0,
+     "nominal_recoverable": false,
+     "area_ratio_vs_noload": 0.3086816720564924,
+     "shrink_pct_vs_noload": 69.13183279435076
+    }
+   }
+  }
+ ]
+}

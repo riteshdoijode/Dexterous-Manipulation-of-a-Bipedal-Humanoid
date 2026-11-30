@@ -7,7 +7,7 @@ Milestone tracker. Every gate is a pytest run, and a gate counts as done only on
 | M0 setup | done | pinned env (uv, Py3.12), NOTES.md API findings, layout, test_env.py. mujoco 3.17.0 → **4.0.1** on user instruction (2026-11-29). |
 | M1 model | done | build.py (torque motors, table collides only with object, box object), hand-parametrised test_model.py (Dex3 + Allegro), results/m1_still.png (Dex3 build) |
 | M2 standing + hold | done | Task revised (user decision): native Dex3-1, palm-up carry, −45° yaw. Gate `tests/test_standing.py` passes. `results/m2_standing.json` holds the gate metrics, and `results/videos/m2_standing_hold.mp4` is the 5 s video. |
-| M3 no-load region | done; **lateral symmetry check FAILED** (reported, not changed) | Final region with the final controller: `results/region_noload.json`. Sagittal passes all checks. Lateral passes monotonicity and fails mirror symmetry (0.195 > 0.10, edge column). The earlier gate run v2 failed monotonicity too (0.538 → 0.577) and symmetry (0.224); see below and `results/dev/`. |
+| M3 no-load region | done; **earlier runs failed 2 lateral checks** (reported) | Final run v4: all checks pass (symmetry 0.000). Runs v2 and v3 failed lateral checks, and the cause of the edge-column asymmetry was never found; it is now outside the IK-feasible domain. See below and `results/dev/`. |
 | M4–M6 | not started | |
 
 ## M3 gate status (2026-11-29)
@@ -52,6 +52,18 @@ For M4 the WBC gained model-based joint friction compensation. Without it, the l
 | symmetry ≤ 0.10 | n/a | **fail (0.195)**, still from the edge column δ = −0.133 |
 
 Final extents: sagittal ±0.30 m/s at δ = 0 and ±0.075 m at v = 0; lateral ±0.48 m/s at δ = 0 and δ ∈ [−0.133, 0.10] m at v = 0.
+
+### v4: initial-state convention for M4 (2026-11-29)
+For M4, loaded and no-load regions must be realised identically. Initial states now lean through the legs with **both arms fixed relative to the torso**, and the hand task is defined **relative to the pelvis**. Before this, a world-fixed hand made 20–40% of loaded states IK-infeasible for purely kinematic reasons. The no-load region was recomputed under the same convention (v3 is archived in `results/dev/`).
+
+| check | sagittal | lateral |
+|---|---|---|
+| nominal recoverable | pass | pass |
+| pooled-\|v\| monotonicity | pass | pass |
+| contiguous columns | pass | pass |
+| symmetry | n/a | pass (0.000) |
+
+**Caveat:** symmetry now passes because the δ = ±0.133 m columns are IK-infeasible on *both* sides. The asymmetric recoveries at that column in v2/v3 were never explained.
 
 ## M2 grasp investigation (resolved 2026-11-29; kept for the record)
 

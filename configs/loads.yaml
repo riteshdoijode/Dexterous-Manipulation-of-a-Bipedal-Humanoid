@@ -1,0 +1,22 @@
+# M4 load conditions (fixed before computing any load region).
+# Regions use the same controller, grids, horizon and recoverability rules as M3 (configs/region.yaml).
+axes: [sagittal, lateral]
+grasp_mode: contact        # real finger contact grasp. Weld sensitivity re-run of a factor if
+weld_rerun_drop_frac: 0.05 # more than this fraction of its trials drop the object.
+
+mass:                      # (a) static object mass, hand at the task hold pose (palm up)
+  levels_kg: [0.0, 0.25, 0.5, 1.0, 1.5, 2.0]   # 0.0 = empty hand at the hold pose
+
+dynamic:                   # (b) the reorientation task runs during the recovery: region R(s, p0)
+  object_kg: 0.5           # default task object
+  s_levels: [0.05, 0.25, 0.5, 0.75, 1.0]
+  p0_levels: [0.0, 0.25, 0.5, 0.75]
+
+extension:                 # (c) arm extension: hand moved forward (x) at the hold height/orientation
+  object_kg: 0.5
+  fractions: [0.0, 0.333, 0.667, 1.0]   # of the distance hold x -> maximum reach x
+  reach_search: {dx: 0.01, max_extra: 0.40, hand_err_tol: 0.001}   # IK feasibility at the reach
+
+# Ratios are reported against (i) the no-load region (neutral arms, no object; M3) and (ii) the
+# zero level of each factor. Headline (summary.json region.*): the largest area shrink
+# 100 * (1 - area / area_noload) over all measured (factor, setting, axis).
