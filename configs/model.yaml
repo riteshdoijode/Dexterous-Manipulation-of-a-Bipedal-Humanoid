@@ -5,7 +5,7 @@ robot:
   # allegro = Wonik Allegro attached to the right wrist via MjSpec (user decision
   # 2026-11-29, after the Dex3-1 contact grasp failed on MuJoCo 3.17 and 4.0.1;
   # see results/grasp_probe/ and STATUS.md).
-  hand: allegro
+  hand: dex3
   keyframe: stand
   manip_hand: right              # hand that holds/reorients the object
 

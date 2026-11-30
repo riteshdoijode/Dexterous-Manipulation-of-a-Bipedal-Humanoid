@@ -1,0 +1,82 @@
+{
+  "provenance": {
+    "git_commit": "92dfca3ae81c8f05807894079dd493013791e610",
+    "git_dirty": true,
+    "versions": {
+      "mujoco": "4.0.1",
+      "mujoco-menagerie": "2026.11.4",
+      "mink": "1.4.0",
+      "qpsolvers": "4.13.0",
+      "proxsuite": "0.8.4",
+      "daqp": "0.11.2",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "matplotlib": "3.11.2",
+      "pyyaml": "6.0.4",
+      "python": "3.12.14"
+    },
+    "menagerie": {
+      "unitree_g1_oid": "b1954d9b3940949d0e0c0e003459d80befef87ea"
+    },
+    "platform": "Darwin arm64",
+    "config_hash": "f3e3893469ecbecf113d12cbbf2fe695b6d0926063432d483cedb44b5fc09f77",
+    "seeds": {},
+    "timestamp_utc": "2026-11-30T03:38:11+00:00",
+    "argv": [
+      "experiments/run_standing.py"
+    ]
+  },
+  "object_mass_kg": 0.5,
+  "metrics": {
+    "t_window": [
+      1.0,
+      11.0
+    ],
+    "pelvis_z_dev_max_m": 0.0008574240340358807,
+    "tilt_max_deg": 0.3326616336721992,
+    "foot_slip_max_mm": 0.025388583596455277,
+    "foot_rise_max_mm": 0.0032836200303393293,
+    "foot_tilt_max_deg": 0.01359833198955949,
+    "object_drift_max_mm": 0.8844376306465351,
+    "object_min_z_m": 0.8542202645402381,
+    "qp_failures": 0,
+    "tau_ratio_max": 0.3520376742159398,
+    "body_limit_activations": 0,
+    "finger_over_range_max_rad": -0.013611355195338222,
+    "nonfoot_floor_contacts": 0,
+    "self_contact_steps": 0,
+    "com_xy_std_mm": [
+      0.5103708417285134,
+      0.20724207273347342
+    ],
+    "checks": {
+      "no_fall_pelvis": true,
+      "no_fall_tilt": true,
+      "no_foot_slip": true,
+      "no_foot_lift": true,
+      "object_held": true,
+      "qp_ok": true,
+      "torque_limits": true,
+      "joint_limits": true,
+      "no_body_floor_contact": true
+    },
+    "passed": true,
+    "wall_s": 5.936441898345947,
+    "sim_s": 11.000000000000343
+  },
+  "gate": {
+    "settle_s": 1.0,
+    "duration_s": 10.0,
+    "pelvis_z_tol": 0.03,
+    "tilt_max_deg": 5.0,
+    "foot_slip_max_mm": 2.0,
+    "foot_rise_max_mm": 2.0,
+    "foot_tilt_max_deg": 2.0,
+    "object_drift_max_mm": 10.0,
+    "qp_failures_max": 0,
+    "body_limit_activations_max": 0,
+    "finger_over_range_max": 0.01,
+    "nonfoot_floor_contacts_max": 0
+  },
+  "video": "/Users/riteshdoijode/Documents/classwork/Gait and Manipulation/results/videos/m2_standing_hold.mp4"
+}

@@ -47,6 +47,29 @@ def _se3(pos: np.ndarray, rot: np.ndarray) -> mink.SE3:
     return mink.SE3.from_rotation_and_translation(mink.SO3.from_matrix(rot), pos)
 
 
+def _subtree_collision_geoms(m: mujoco.MjModel, root_body: int) -> list[int]:
+    out = []
+    for g in range(m.ngeom):
+        if not m.geom_contype[g] and not m.geom_conaffinity[g]:
+            continue
+        bd = m.geom_bodyid[g]
+        while bd not in (0, root_body):
+            bd = m.body_parentid[bd]
+        if bd == root_body:
+            out.append(g)
+    return out
+
+
+def arm_trunk_geom_pairs(b: Built, side: str) -> list:
+    """(arm subtree collision geoms, trunk collision geoms) for mink's CollisionAvoidanceLimit."""
+    m = b.model
+    sh = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, f"{side}_shoulder_pitch_link")
+    arm = _subtree_collision_geoms(m, sh)
+    trunk_bodies = {mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, n) for n in ("pelvis", "waist_yaw_link", "waist_roll_link", "torso_link")}
+    trunk = [g for g in range(m.ngeom) if m.geom_bodyid[g] in trunk_bodies and (m.geom_contype[g] or m.geom_conaffinity[g])]
+    return [(arm, trunk)]
+
+
 def stance_ik(
     b: Built,
     com_xy: np.ndarray,
@@ -58,6 +81,7 @@ def stance_ik(
     dt: float = 0.02,
     tol: float = 1e-5,
     foot_ref: FootRef | None = None,
+    avoid_self_collision: bool = True,
 ) -> tuple[np.ndarray, dict]:
     """Solve for a robot configuration. Returns (qpos, info), where qpos has full model size."""
     m = b.model
@@ -88,6 +112,11 @@ def stance_ik(
         tasks.append(t)
         hand_tasks.append(t)
     limits = [mink.ConfigurationLimit(m, min_distance_from_limits=0.02)]
+    if avoid_self_collision:
+        for side in (hand_targets or {}):
+            limits.append(mink.CollisionAvoidanceLimit(m, arm_trunk_geom_pairs(b, side),
+                                                       minimum_distance_from_collisions=0.01,
+                                                       collision_detection_distance=0.06))
 
     for k in range(iters):
         vel = mink.solve_ik(conf, tasks, dt, solver="daqp", damping=1e-3, limits=limits)

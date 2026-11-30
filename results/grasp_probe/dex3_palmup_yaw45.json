@@ -1,0 +1,281 @@
+{
+  "provenance": {
+    "git_commit": "92dfca3ae81c8f05807894079dd493013791e610",
+    "git_dirty": true,
+    "versions": {
+      "mujoco": "4.0.1",
+      "mujoco-menagerie": "2026.11.4",
+      "mink": "1.4.0",
+      "qpsolvers": "4.13.0",
+      "proxsuite": "0.8.4",
+      "daqp": "0.11.2",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "matplotlib": "3.11.2",
+      "pyyaml": "6.0.4",
+      "python": "3.12.14"
+    },
+    "menagerie": {
+      "unitree_g1_oid": "b1954d9b3940949d0e0c0e003459d80befef87ea"
+    },
+    "platform": "Darwin arm64",
+    "config_hash": "5c06b66b77bac6ec22683fda6d03735f299ed0875dbb7733ee1c88830c099872",
+    "seeds": {},
+    "timestamp_utc": "2026-11-30T03:35:24+00:00",
+    "argv": [
+      "experiments/grasp_probe.py",
+      "--tag",
+      "dex3_palmup_yaw45"
+    ]
+  },
+  "hand": "dex3",
+  "protocol": {
+    "t_hold_s": 2.0,
+    "t_move_s": 1.0,
+    "drop_mm": 20.0,
+    "weld_s": 0.4,
+    "arm": "kinematic (Cartesian IK waypoints)"
+  },
+  "runs": [
+    {
+      "mass_kg": 0.5,
+      "contact_option": "default",
+      "squeeze_scale": 1.0,
+      "ik_max_hand_err_m": 0.0002782406290360966,
+      "static_drift_mm": 1.8751793451791332,
+      "max_drift_mm": 9.658637001768676,
+      "max_rot_deg": 14.348440077369231,
+      "dropped": false
+    },
+    {
+      "mass_kg": 0.5,
+      "contact_option": "default",
+      "squeeze_scale": 2.0,
+      "ik_max_hand_err_m": 0.0002782406290360966,
+      "static_drift_mm": 1.452153546230043,
+      "max_drift_mm": 9.37148950927423,
+      "max_rot_deg": 10.959716454656812,
+      "dropped": false
+    },
+    {
+      "mass_kg": 0.5,
+      "contact_option": "impratio10_elliptic",
+      "squeeze_scale": 1.0,
+      "ik_max_hand_err_m": 0.0002782406290360966,
+      "static_drift_mm": 1.9189017691549968,
+      "max_drift_mm": 8.843798715361133,
+      "max_rot_deg": 16.840852143878152,
+      "dropped": false
+    },
+    {
+      "mass_kg": 0.5,
+      "contact_option": "impratio10_elliptic",
+      "squeeze_scale": 2.0,
+      "ik_max_hand_err_m": 0.0002782406290360966,
+      "static_drift_mm": 3.3556088245962865,
+      "max_drift_mm": 6.640704735969732,
+      "max_rot_deg": 13.532122838453507,
+      "dropped": false
+    },
+    {
+      "mass_kg": 0.5,
+      "contact_option": "noslip20",
+      "squeeze_scale": 1.0,
+      "ik_max_hand_err_m": 0.0002782406290360966,
+      "static_drift_mm": 2.2547046867027976,
+      "max_drift_mm": 9.056780683829478,
+      "max_rot_deg": 13.76252495548288,
+      "dropped": false
+    },
+    {
+      "mass_kg": 0.5,
+      "contact_option": "noslip20",
+      "squeeze_scale": 2.0,
+      "ik_max_hand_err_m": 0.0002782406290360966,
+      "static_drift_mm": 1.5176671577526504,
+      "max_drift_mm": 8.49688063449465,
+      "max_rot_deg": 10.185342962118778,
+      "dropped": false
+    },
+    {
+      "mass_kg": 0.5,
+      "contact_option": "weld_control",
+      "squeeze_scale": 1.0,
+      "ik_max_hand_err_m": 0.0002782406290360966,
+      "static_drift_mm": 0.1902426762123444,
+      "max_drift_mm": 1.7778575310271045,
+      "max_rot_deg": 2.320789719428954,
+      "dropped": false
+    },
+    {
+      "mass_kg": 0.5,
+      "contact_option": "weld_control",
+      "squeeze_scale": 2.0,
+      "ik_max_hand_err_m": 0.0002782406290360966,
+      "static_drift_mm": 0.22638320775852222,
+      "max_drift_mm": 2.1309304582505155,
+      "max_rot_deg": 2.4181954317428684,
+      "dropped": false
+    },
+    {
+      "mass_kg": 1.0,
+      "contact_option": "default",
+      "squeeze_scale": 1.0,
+      "ik_max_hand_err_m": 0.0002782406290360966,
+      "static_drift_mm": 1.6128913466883799,
+      "max_drift_mm": 8.800321960794568,
+      "max_rot_deg": 16.98576049656851,
+      "dropped": false
+    },
+    {
+      "mass_kg": 1.0,
+      "contact_option": "default",
+      "squeeze_scale": 2.0,
+      "ik_max_hand_err_m": 0.0002782406290360966,
+      "static_drift_mm": 2.2912378023757105,
+      "max_drift_mm": 7.929911364189723,
+      "max_rot_deg": 21.28923765956643,
+      "dropped": false
+    },
+    {
+      "mass_kg": 1.0,
+      "contact_option": "impratio10_elliptic",
+      "squeeze_scale": 1.0,
+      "ik_max_hand_err_m": 0.0002782406290360966,
+      "static_drift_mm": 1.4050835682084202,
+      "max_drift_mm": 11.385088808133094,
+      "max_rot_deg": 12.395759295754877,
+      "dropped": false
+    },
+    {
+      "mass_kg": 1.0,
+      "contact_option": "impratio10_elliptic",
+      "squeeze_scale": 2.0,
+      "ik_max_hand_err_m": 0.0002782406290360966,
+      "static_drift_mm": 1.5702434623949095,
+      "max_drift_mm": 10.660849140745091,
+      "max_rot_deg": 20.682848569138745,
+      "dropped": false
+    },
+    {
+      "mass_kg": 1.0,
+      "contact_option": "noslip20",
+      "squeeze_scale": 1.0,
+      "ik_max_hand_err_m": 0.0002782406290360966,
+      "static_drift_mm": 1.5547536173115934,
+      "max_drift_mm": 9.204138929707362,
+      "max_rot_deg": 16.426978183197733,
+      "dropped": false
+    },
+    {
+      "mass_kg": 1.0,
+      "contact_option": "noslip20",
+      "squeeze_scale": 2.0,
+      "ik_max_hand_err_m": 0.0002782406290360966,
+      "static_drift_mm": 2.483627184724328,
+      "max_drift_mm": 5.9377063303328095,
+      "max_rot_deg": 21.75187235572647,
+      "dropped": false
+    },
+    {
+      "mass_kg": 1.0,
+      "contact_option": "weld_control",
+      "squeeze_scale": 1.0,
+      "ik_max_hand_err_m": 0.0002782406290360966,
+      "static_drift_mm": 0.08365353247888564,
+      "max_drift_mm": 1.7375852161197098,
+      "max_rot_deg": 1.5603686368497902,
+      "dropped": false
+    },
+    {
+      "mass_kg": 1.0,
+      "contact_option": "weld_control",
+      "squeeze_scale": 2.0,
+      "ik_max_hand_err_m": 0.0002782406290360966,
+      "static_drift_mm": 0.24633127858255727,
+      "max_drift_mm": 2.1339166890236574,
+      "max_rot_deg": 2.5720798950609955,
+      "dropped": false
+    },
+    {
+      "mass_kg": 2.0,
+      "contact_option": "default",
+      "squeeze_scale": 1.0,
+      "ik_max_hand_err_m": 0.0002782406290360966,
+      "static_drift_mm": 1.84798286448437,
+      "max_drift_mm": 14.813398508423202,
+      "max_rot_deg": 2.2531258583967415,
+      "dropped": false
+    },
+    {
+      "mass_kg": 2.0,
+      "contact_option": "default",
+      "squeeze_scale": 2.0,
+      "ik_max_hand_err_m": 0.0002782406290360966,
+      "static_drift_mm": 1.8712240241408415,
+      "max_drift_mm": 13.239859613150829,
+      "max_rot_deg": 2.456128618630345,
+      "dropped": false
+    },
+    {
+      "mass_kg": 2.0,
+      "contact_option": "impratio10_elliptic",
+      "squeeze_scale": 1.0,
+      "ik_max_hand_err_m": 0.0002782406290360966,
+      "static_drift_mm": 830.2056247662684,
+      "max_drift_mm": 911.4916556956447,
+      "max_rot_deg": 112.0913457790796,
+      "dropped": true
+    },
+    {
+      "mass_kg": 2.0,
+      "contact_option": "impratio10_elliptic",
+      "squeeze_scale": 2.0,
+      "ik_max_hand_err_m": 0.0002782406290360966,
+      "static_drift_mm": 835.0025586657447,
+      "max_drift_mm": 917.0017648785021,
+      "max_rot_deg": 179.80421994612814,
+      "dropped": true
+    },
+    {
+      "mass_kg": 2.0,
+      "contact_option": "noslip20",
+      "squeeze_scale": 1.0,
+      "ik_max_hand_err_m": 0.0002782406290360966,
+      "static_drift_mm": 1.9058028753151635,
+      "max_drift_mm": 18.7097772220779,
+      "max_rot_deg": 2.6677371422884484,
+      "dropped": false
+    },
+    {
+      "mass_kg": 2.0,
+      "contact_option": "noslip20",
+      "squeeze_scale": 2.0,
+      "ik_max_hand_err_m": 0.0002782406290360966,
+      "static_drift_mm": 1.9492963419732727,
+      "max_drift_mm": 19.66867755080004,
+      "max_rot_deg": 2.872521559143963,
+      "dropped": false
+    },
+    {
+      "mass_kg": 2.0,
+      "contact_option": "weld_control",
+      "squeeze_scale": 1.0,
+      "ik_max_hand_err_m": 0.0002782406290360966,
+      "static_drift_mm": 3.2412931149876187,
+      "max_drift_mm": 47.95990986029177,
+      "max_rot_deg": 58.58510034001677,
+      "dropped": true
+    },
+    {
+      "mass_kg": 2.0,
+      "contact_option": "weld_control",
+      "squeeze_scale": 2.0,
+      "ik_max_hand_err_m": 0.0002782406290360966,
+      "static_drift_mm": 3.4396033732163502,
+      "max_drift_mm": 48.67935335134126,
+      "max_rot_deg": 58.86370522824095,
+      "dropped": true
+    }
+  ]
+}

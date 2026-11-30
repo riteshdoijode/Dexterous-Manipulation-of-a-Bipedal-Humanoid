@@ -32,11 +32,28 @@ hand:
     squeeze_scale: 1.0
 
 reorient:
-  # In-grasp reorientation via hand trajectory (user decision 2026-11-29):
-  # 90 deg roll about the forward (world x) axis while moving from the near-body
-  # hold pose to an extended presentation pose. Yaw about vertical was IK-infeasible.
-  hold_pos: [0.26, -0.18, 0.86]      # grasp-site position [m], world frame
-  hold_rpy_deg: [0.0, 0.0, 0.0]      # palm frame = world frame: fingers forward, thumb toward midline, box upright
-  present_pos: [0.40, -0.18, 0.95]
-  axis: [1.0, 0.0, 0.0]
-  theta_deg: 90.0
+  # In-grasp reorientation via hand trajectory (user decision 2026-11-29, second revision):
+  # palm-up carry with the box resting in the Dex3-1 palm, yawed -45 deg about the vertical
+  # while moving from the near-body hold pose to an extended presentation pose.
+  # Rejected: 90 deg roll about the forward axis (any vertical-palm hold dropped the box with
+  # both Dex3-1 and Allegro, results/grasp_probe/*_mujoco4.json); +/-90 deg yaw (IK-infeasible).
+  hold_pos: [0.28, -0.20, 0.86]      # grasp-site position [m], world frame
+  hold_rpy_deg: [90.0, 0.0, 0.0]     # palm up: fingers forward, thumb on top of the box
+  present_pos: [0.40, -0.20, 0.95]
+  axis: [0.0, 0.0, 1.0]
+  theta_deg: -45.0
+
+standing_gate:
+  # M2 gate thresholds (fixed before the gate run).
+  settle_s: 1.0              # grasp initialisation (weld 0.4 s) + settle; excluded from metrics
+  duration_s: 10.0
+  pelvis_z_tol: 0.03         # [m] |pelvis z - nominal|
+  tilt_max_deg: 5.0          # torso tilt from vertical
+  foot_slip_max_mm: 2.0      # horizontal foot-site displacement
+  foot_rise_max_mm: 2.0      # vertical foot-site displacement
+  foot_tilt_max_deg: 2.0
+  object_drift_max_mm: 10.0  # object position in the palm frame vs its post-settle value
+  qp_failures_max: 0
+  body_limit_activations_max: 0   # non-finger joints touching a joint limit
+  finger_over_range_max: 0.01     # [rad] finger joints beyond their range
+  nonfoot_floor_contacts_max: 0

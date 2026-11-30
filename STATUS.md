@@ -6,10 +6,10 @@ Milestone tracker. Every gate is a pytest run, and a gate counts as done only on
 |---|---|---|
 | M0 setup | done | pinned env (uv, Py3.12), NOTES.md API findings, layout, test_env.py. mujoco 3.17.0 → **4.0.1** on user instruction (2026-11-29). |
 | M1 model | done | build.py (torque motors, table collides only with object, box object), hand-parametrised test_model.py (Dex3 + Allegro), results/m1_still.png (Dex3 build) |
-| M2 standing + hold | **BLOCKED: needs a decision** | No contact grasp holds the object through the task (Dex3 and Allegro, MuJoCo 4.0.1). The WBC (`src/control/wbc.py`) is written but **not yet tested**. |
+| M2 standing + hold | done | Task revised (user decision): native Dex3-1, palm-up carry, −45° yaw. Gate `tests/test_standing.py` passes. `results/m2_standing.json` holds the gate metrics, and `results/videos/m2_standing_hold.mp4` is the 5 s video. |
 | M3–M6 | not started | |
 
-## M2 blocker: contact grasp (updated 2026-11-29)
+## M2 grasp investigation (resolved 2026-11-29; kept for the record)
 
 ### Correction to the earlier diagnosis
 The first version of the grasp probe moved the robot "kinematically" by overwriting its joint positions each step. It still let the free-floating robot sag under gravity *inside* each physics step, so the hand dropped by about g·dt² per step and was then teleported back. That made every friction grasp slip. **The first Dex3 diagnosis was produced with this flawed harness, including the "rigid vise drops the box" result, so those numbers are invalid.** The harness now:
@@ -38,7 +38,15 @@ Observations:
 - In the task's start pose the palm is vertical, so the object's weight must be carried by friction along the finger-spread axis.
 - **Model finding:** the Menagerie Allegro has no joint armature. Under torque control its soft joint limits fail: at a constant 0.3 N·m, ffj3 reached 2.05 rad against its 1.618 rad limit, both standalone and attached. 0.01 kg·m² of armature (the G1/Dex3 value) fixes the limit overshoot, but not the grasp.
 
-### Options (user decision needed)
+### Options that were put to the user
 - **A. Weld grasp plus a friction-capacity drop criterion.** The object is welded to the palm. Each step, the weld's constraint wrench is compared with a grasp-capacity model, μ times the maximum finger squeeze from the torque limits, and the weld is released if it is exceeded, so the object physically falls. The fingers close around the object visually. This would be disclosed as a reduced-order grasp model.
 - **B. Change the task so gravity is carried by geometry, not friction.** For example: a palm-up hold with the object resting in the palm; an object with a lip or handle that hooks over the fingers; or reversing the roll so the hold starts palm-up. The roll would still end with a vertical palm unless the axis or direction changes.
 - **C. More Allegro grasp engineering**, such as fingertip pads with soft contact (`solref`) or position-controlled fingers. The time this would take is uncertain.
+
+### Resolution
+With the corrected harness, a **palm-up carry** holds the box. Results (`results/grasp_probe/dex3_palmup_yaw45.json`):
+- Dex3-1 holds 0.5 / 1 / 2 kg through a −45° yaw about the vertical, with default contact settings.
+- Exception: 2 kg drops under impratio 10 + elliptic cones, which the model does not use.
+- The box rotates 10–22° in the hand at 0.5–1 kg during the motion.
+
+The user chose the Dex3-1 palm-up carry with a −45° yaw (2026-11-29). The Allegro attach path stays in `build.py` as an option and is covered by the model tests.
