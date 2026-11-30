@@ -7,7 +7,7 @@ Milestone tracker. Every gate is a pytest run, and a gate counts as done only on
 | M0 setup | done | pinned env (uv, Py3.12), NOTES.md API findings, layout, test_env.py. mujoco 3.17.0 → **4.0.1** on user instruction (2026-11-29). |
 | M1 model | done | build.py (torque motors, table collides only with object, box object), hand-parametrised test_model.py (Dex3 + Allegro), results/m1_still.png (Dex3 build) |
 | M2 standing + hold | done | Task revised (user decision): native Dex3-1, palm-up carry, −45° yaw. Gate `tests/test_standing.py` passes. `results/m2_standing.json` holds the gate metrics, and `results/videos/m2_standing_hold.mp4` is the 5 s video. |
-| M3 no-load region | **GATE FAILING: needs a decision** | Regions computed: `results/region_noload.json`, `results/plots/region_noload_*.png`. Sagittal passes all checks. Lateral fails 2 of 4 checks (below). |
+| M3 no-load region | done; **2 lateral sanity checks FAILED** (reported, not changed) | `results/region_noload.json`, `results/plots/region_noload_*.png`. Sagittal passes all checks. Lateral fails the pooled-\|v\| monotonicity check and mirror symmetry (0.224 > 0.10). By user decision (2026-11-29) both stay as written and are reported as failed; they are marked `xfail(strict=True)` in `tests/test_region.py`. |
 | M4–M6 | not started | |
 
 ## M3 gate status (2026-11-29)
@@ -39,7 +39,7 @@ Other results:
    - At δ = ±0.133 the ankle-roll joints sit 0.02 rad from their limits, at the edge of kinematic feasibility (±0.167 is IK-infeasible). The cause of the asymmetry at that column is not identified.
 3. **The monotonicity check is mis-specified.** Pooling over delta and both velocity signs is not a valid way to test "higher initial velocity is less recoverable" for a diagonal (capture-point-like) region. At off-centre offsets a moderate velocity *toward* the support centre helps. The LIP band itself does not satisfy the pooled check reliably either, since its count per |v| level is constant up to grid truncation. The pooled check fails here only because of the δ = −0.133 column, where v = 0 fails and v = +0.1 recovers.
 
-Per rule 4 no test or threshold has been changed. A decision is needed (see the question to the user).
+Per rule 4 no test or threshold has been changed. **User decision (2026-11-29):** keep both checks as written, report them as failed, and continue to M4.
 
 ## M2 grasp investigation (resolved 2026-11-29; kept for the record)
 
