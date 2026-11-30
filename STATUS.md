@@ -10,7 +10,7 @@ Milestone tracker. Every gate is a pytest run, and a gate counts as done only on
 | M3 no-load region | done; **earlier runs failed 2 lateral checks** (reported) | Final run v4: all checks pass (symmetry 0.000). Runs v2 and v3 failed lateral checks, and the cause of the edge-column asymmetry was never found; it is now outside the IK-feasible domain. See below and `results/dev/`. |
 | M4 load regions | done (v2) | `results/region_{mass,dynamic,extension}.json` and plots; `tests/test_loads.py` passes. Static mass (up to 1.5 kg; 2 kg infeasible) and arm extension have no measurable effect. Dynamic manipulation shrinks the region strongly at high speed early in the task. v1 (`results/dev/m4_v1/`) was invalid: the hand reference was anchored to the hold-pose pelvis, giving about 9 mm of steady-state CoM error at extended poses; fixed before v2. |
 | M5 scheduler + evaluation | done | Calibrated on seeds 0–99, protocol frozen (`configs/PROTOCOL_LOCK`), held-out seeds 10000–10099 (`results/raw/heldout_*.jsonl`). **Result: on pooled fall rate the scheduler (C) does not beat the strongest baseline, the fixed slowdown B.** `make_bullets.py` therefore skips the scheduler bullet. See `results/summary.json` and the README tables. |
-| M6 packaging | partly done | Done: summary.json, generated README tables, plots, bullets. **Not done:** `make_videos.py` has not been run; README discussion of the M5 result; final STATUS pass. |
+| M6 packaging | done | `results/summary.json`, generated README tables and development record, plots, videos (`results/videos/`, selection rules in `captions.json`), README discussion, `make_bullets.py` (region bullet printed, scheduler bullet skipped). |
 
 ## M3 gate status (2026-11-29)
 
@@ -108,3 +108,11 @@ With the corrected harness, a **palm-up carry** holds the box. Results (`results
 - The box rotates 10–22° in the hand at 0.5–1 kg during the motion.
 
 The user chose the Dex3-1 palm-up carry with a −45° yaw (2026-11-29). The Allegro attach path stays in `build.py` as an option and is covered by the model tests.
+
+## Not done / open (final)
+- **Scheduler result is negative** against the matched fixed slowdown (B); see the README. Untested hypotheses are listed there, none investigated.
+- **No 2-D (x, y) region**; sagittal and lateral regions are computed separately and combined with min(·).
+- **No finger gaiting.** The manipulation is in-grasp reorientation by hand trajectory with a palm-up carry. Vertical-palm grasps failed with both Dex3-1 and Allegro.
+- **Lateral edge-column asymmetry** seen in the M3 runs v2/v3 was never explained.
+- **Object masses ≥ 2 kg** cannot be held by the Dex3-1 grasp under whole-body control.
+- **No RL**, as specified.

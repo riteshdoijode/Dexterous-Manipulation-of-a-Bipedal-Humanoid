@@ -144,7 +144,41 @@ Held-out seeds 10000..10099, 100 paired trials per condition and method; 95% Wil
 | arm extension | hand 0.450 m forward (100% of reach) | 0.988 [ik-inf 0.00; common 0.974] | 0.990 [ik-inf 0.46; common 1.000] |
 <!-- RESULTS:END -->
 
-Figures: `results/plots/region_noload_{sagittal,lateral}.png`, `results/plots/region_{mass,dynamic,extension}.png` and `*_ratio.png`, `results/plots/eval_fall_rate.png`, `results/plots/eval_success.png`. Videos: `results/videos/` (captions in `captions.json`).
+Figures: `results/plots/region_noload_{sagittal,lateral}.png`, `results/plots/region_{mass,dynamic,extension}.png` and `*_ratio.png`, `results/plots/eval_fall_rate.png`, `results/plots/eval_success.png`.
+
+### Reading the results
+This section interprets the generated tables above in words only; every number lives in the generated blocks.
+
+**Q1: how much do manipulation loads shrink the balance region?** Two of the three factors make no meaningful difference for this controller:
+- **Static object mass**, up to the largest mass the Dex3-1 grasp can hold.
+- **Arm extension**, up to full forward reach.
+
+  Area ratios for both stay within about a percent of no load, and the common-domain ratios agree. The controller compensates for the shifted mass by moving the robot's CoM target. The one lateral ratio above 1 under extension coincides with a lower IK-infeasible fraction: a change of domain, not better balance.
+
+**Dynamic manipulation** is what shrinks the region. The shrinkage grows with task speed s and is largest early in the task (start phase p₀ = 0, when the hand accelerates hardest). The headline in `summary.json` is the largest shrinkage measured: an **empty** lateral region at s = 1, p₀ = 0. "Empty" means that, under the recoverability criteria in `configs/region.yaml`, no state on the grid, the nominal standing state included, ends at rest without breaching a failure threshold while the full-speed yaw runs. During that motion the feet twist and slip by more than the 5 mm threshold. That criterion is deliberately stricter than the fall criterion used in M5: the unperturbed full-speed task never falls (task study).
+
+**Q2: does a margin-aware scheduler reduce falls without breaking the task?** Not compared with a matched slowdown. On held-out seeds:
+- **Against A (s = 1):** the scheduler (C) has a lower pooled fall rate, higher task success and lower energy than the manipulation-agnostic baseline. The paired-bootstrap intervals exclude zero.
+- **Against B (fixed slowdown):** B was tuned on calibration seeds to the same mean completion time as C. At matched completion time, C falls *more* often and succeeds *less* often than B, again with intervals excluding zero. C uses slightly less energy than B.
+
+B is the strongest baseline, so the scheduler bullet in `make_bullets.py` is **not** produced; the rule requires `fall_ours_pct < fall_base_pct`. The result is consistent with C's advantage over A coming from moving more slowly on average rather than from adapting its speed online, though this was not tested directly.
+
+**Untested hypotheses for the negative result:**
+1. **The margin signal is miscalibrated against falls.** The regions use failure criteria (5 mm slip, 3° foot tilt, rest within 1.5 cm) that are much stricter than the M5 fall definition.
+2. **Speed matching works against the scheduler.** To match B's mean completion time, C must run faster than B when the margin is large. A push arriving during such a phase meets C at higher speed than B.
+3. **The margin model is coarse:** decoupled axes, five measured speed levels, and an intersection over start phases.
+4. **d_min had almost no effect during calibration.** The pooled success of the candidates was nearly flat (`results/calibration.json`), so the chosen value is weakly identified.
+
+**Notes on the metrics:**
+- The minimum margin is floored at −10 whenever the region for the current speed and phase is empty. This is why A's mean minimum margin sits at the floor.
+- Completion time is averaged over trials in which the task completed; the n is shown in the table.
+
+**Videos** (`results/videos/`; selection rules and outcomes in `captions.json`):
+- `m2_standing_hold.mp4`: the M2 standing gate.
+- `push_A_vs_C.mp4`: one held-out push shown side by side. It was **selected by a fixed rule that favours C** (the first trial where A falls and C succeeds), so it illustrates the mechanism and is not representative of the aggregate result, which is negative against B.
+- `region_recover_vs_fail.mp4`: two no-load states at δ = 0, one with v inside the measured region and one beyond its edge.
+
+The falling robot passes through the table in the videos, because the table collides only with the object by design.
 
 ## Development record (generated)
 
@@ -205,6 +239,14 @@ Each item was logged when it happened; see `STATUS.md` for details.
 4. **Grasp-probe harness bug.** A bug in the first grasp-probe harness, a kinematically driven robot sagging under gravity inside each physics step, produced an incorrect "Dex3 cannot hold" diagnosis. It was found, fixed and disclosed. The corrected probe still rejects the vertical-palm grasps.
 5. **M3 sanity checks.** Earlier runs failed lateral checks, and all runs are reported. The final run passes only because the asymmetric edge column became IK-infeasible on both sides once arms were fixed to the torso for M4 consistency. That asymmetry was never explained.
 6. **Controller changes after M3 started:** controller friction μ = 0.3, a per-foot minimum force, friction compensation, a task-consistent posture reference, and a pelvis-relative hand task. Each fixed a diagnosed failure mode, and every region was recomputed with the final controller.
+7. **First M4 run discarded.** It used a hand reference anchored to the hold-pose pelvis, which left a steady-state CoM error at extended poses. It is archived in `results/dev/m4_v1/` and not reported.
+8. **Hand-acceleration axis of the dynamic-load plot.** The hand acceleration measured inside recovery trials was dominated by whole-body sway, so the plot uses the peak hand acceleration of an unperturbed run of the task at each speed (stored in `results/region_dynamic.json`). The raw in-trial values are kept in the same file.
+9. **Two additions to the M4 protocol after the first load runs, both reporting only:**
+   - IK-infeasible fractions are reported next to every area ratio;
+   - a common-domain ratio is reported next to the area ratio.
+
+   Neither changes the pre-defined headline measure (area ratio).
+10. **The evaluation protocol was not changed after freezing.** Calibration values and the config hash are in `configs/PROTOCOL_LOCK`, and the held-out runs verified the lock.
 
 ## Related work
 C. Mummolo, W. Z. Peng, C. Gonzalez, J. H. Kim, "Contact-Dependent Balance Stability of Biped Robots," *Journal of Mechanisms and Robotics*, 10(2):021009, 2018, doi:10.1115/1.4038978. That work computes balance stability boundaries in COM state space as a function of the contact configuration, using nonlinear programming. This repository is an independent student project that uses the idea of COM-state balance regions. It is not affiliated with or endorsed by the authors or their lab.

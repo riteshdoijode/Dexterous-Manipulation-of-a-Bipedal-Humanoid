@@ -1,0 +1,27 @@
+{
+ "push_A_vs_C.mp4": {
+  "rule": "first held-out trial (largest impulse first) where A falls and C succeeds",
+  "seed": 10007,
+  "cond": 3,
+  "impulse_Ns": 14.0,
+  "left": {
+   "method": "A",
+   "fall": true,
+   "success": false
+  },
+  "right": {
+   "method": "C",
+   "fall": false,
+   "success": true
+  },
+  "matches_raw": true
+ },
+ "region_recover_vs_fail.mp4": {
+  "left_v0_mps": 0.25,
+  "right_v0_mps": 0.4,
+  "delta_m": 0.0,
+  "region_v_max_at_delta0": 0.3,
+  "axis": "sagittal",
+  "load": "none"
+ }
+}
