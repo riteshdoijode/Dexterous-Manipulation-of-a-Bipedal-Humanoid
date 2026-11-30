@@ -101,7 +101,7 @@ def plot_rates(per_cond, conds, field, ylabel, path):
         xs = np.array(conds) + (j - 1) * 0.25
         r = [per_cond[m][str(c)][field] for c in conds]
         y = [100 * v["rate"] for v in r]
-        err = np.array([[100 * (v["rate"] - v["ci95"][0]) for v in r], [100 * (v["ci95"][1] - v["rate"]) for v in r]])
+        err = np.clip(np.array([[100 * (v["rate"] - v["ci95"][0]) for v in r], [100 * (v["ci95"][1] - v["rate"]) for v in r]]), 0, None)
         ax.errorbar(xs, y, yerr=err, color=CAT[m], lw=2, marker="o", ms=6, capsize=3, label=NAMES[m])
     ax.set_xlabel("push impulse [N·s] (0 = no push)")
     ax.set_ylabel(ylabel)
