@@ -5,6 +5,11 @@ A MuJoCo study on the Unitree G1 humanoid with its Dex3-1 hands, both from MuJoC
 1. When a standing biped manipulates a grasped object, how much do hand and object loads shrink its **COM position–velocity balance region**? That region is the set of COM states from which this controller regains balance with fixed foot contacts, i.e. without stepping.
 2. Does a **margin-aware scheduler**, which slows the manipulation when the predicted balance margin gets small, reduce falls under pushes without breaking the manipulation task?
 
+<p align="center">
+  <img src="results/videos/task_closeup.gif" alt="Unitree G1 standing and turning a grasped orange box by -45 degrees in a palm-up grasp; full-body view on the left, close-up of the hand on the right" width="100%">
+</p>
+<p align="center"><sub>One unperturbed run of the manipulation task (s = 1, 0.5 kg box, −45° yaw in a palm-up grasp), shown 4× slower than real time. <a href="results/videos/task_closeup.mp4">MP4</a> · more clips under <a href="#videos">Videos</a>, plots under <a href="#figures">Figures</a>.</sub></p>
+
 Every number in the results sections below, in `results/summary.json`, and in the plots is produced by code in this repository from actual runs. Tables marked *generated* are written by `experiments/summarize.py`. Configuration parameters live in `configs/`, and every result file carries a provenance block (git commit, package versions, seeds, config hash). `STATUS.md` records what is done and what is not, including every failed check and every user decision taken along the way.
 
 ## System
@@ -65,6 +70,7 @@ uv run python experiments/calibrate.py --freeze    # write configs/PROTOCOL_LOCK
 uv run python experiments/run_push_eval.py --split heldout
 uv run python experiments/summarize.py             # summary.json, tables (into this README), plots
 uv run python experiments/make_videos.py
+uv run python experiments/make_readme_media.py     # task close-up video + GIF previews for this README
 uv run python make_bullets.py
 ```
 Every experiment script accepts `--quick` for small debugging runs, which are never reported. On macOS, headless rendering uses `MUJOCO_GL=cgl`; on Linux use `egl` or `osmesa`.
@@ -144,7 +150,50 @@ Held-out seeds 10000..10099, 100 paired trials per condition and method; 95% Wil
 | arm extension | hand 0.450 m forward (100% of reach) | 0.988 [ik-inf 0.00; common 0.974] | 0.990 [ik-inf 0.46; common 1.000] |
 <!-- RESULTS:END -->
 
-Figures: `results/plots/region_noload_{sagittal,lateral}.png`, `results/plots/region_{mass,dynamic,extension}.png` and `*_ratio.png`, `results/plots/eval_fall_rate.png`, `results/plots/eval_success.png`.
+### Figures
+All plots are in `results/plots/`, written by `experiments/run_region.py`, `experiments/run_loads.py` and `experiments/summarize.py`.
+
+**No-load balance regions.** The shaded area is the set of COM states (offset, velocity) from which the whole-body controller recovers without stepping. Dots and crosses are the simulated grid cells, and the dashed band is the LIP capture-point reference.
+
+<p align="center">
+  <img src="results/plots/region_noload_sagittal.png" alt="No-load balance region, sagittal axis" width="49%">
+  <img src="results/plots/region_noload_lateral.png" alt="No-load balance region, lateral axis" width="49%">
+</p>
+
+**Dynamic manipulation shrinks the region.** Regions at start phase p₀ = 0 for increasing task speed s, with no load as the dashed grey reference:
+
+<p align="center">
+  <img src="results/plots/region_dynamic.png" alt="Balance regions for task speeds 0.05 to 1 at start phase 0, sagittal and lateral" width="100%">
+</p>
+
+Region area relative to no load against the peak hand acceleration measured in an unperturbed run at each speed. Solid lines are the mean over start phases p₀ and dashed lines the worst p₀:
+
+<p align="center">
+  <img src="results/plots/region_dynamic_ratio.png" alt="Region area ratio against peak hand acceleration, sagittal and lateral" width="70%">
+</p>
+
+<details>
+<summary><b>Static object mass and arm extension</b> (no meaningful change; click to expand)</summary>
+
+Area ratio against object mass (left) and arm extension (right). Note the y-axis ranges: the mass ratios stay within 1% of no load. The lateral peak at 33% extension coincides with a lower IK-infeasible fraction, so it is a change of domain, not better balance (see the table above).
+
+<p align="center">
+  <img src="results/plots/region_mass_ratio.png" alt="Region area ratio against object mass" width="49%">
+  <img src="results/plots/region_extension_ratio.png" alt="Region area ratio against arm extension" width="49%">
+</p>
+
+<p align="center">
+  <img src="results/plots/region_mass.png" alt="Balance regions for each object mass, sagittal and lateral" width="100%">
+  <img src="results/plots/region_extension.png" alt="Balance regions for each arm extension, sagittal and lateral" width="100%">
+</p>
+</details>
+
+**Push evaluation on held-out seeds.** Fall rate (left) and task success (right) by push impulse, with 95% Wilson intervals. C improves on A but not on the matched slowdown B:
+
+<p align="center">
+  <img src="results/plots/eval_fall_rate.png" alt="Fall rate against push impulse for methods A, B and C" width="49%">
+  <img src="results/plots/eval_success.png" alt="Task success against push impulse for methods A, B and C" width="49%">
+</p>
 
 ### Reading the results
 This section interprets the generated tables above in words only; every number lives in the generated blocks.
@@ -173,12 +222,22 @@ B is the strongest baseline, so the scheduler bullet in `make_bullets.py` is **n
 - The minimum margin is floored at −10 whenever the region for the current speed and phase is empty. This is why A's mean minimum margin sits at the floor.
 - Completion time is averaged over trials in which the task completed; the n is shown in the table.
 
-**Videos** (`results/videos/`; selection rules and outcomes in `captions.json`):
-- `m2_standing_hold.mp4`: the M2 standing gate.
-- `push_A_vs_C.mp4`: one held-out push shown side by side. It was **selected by a fixed rule that favours C** (the first trial where A falls and C succeeds), so it illustrates the mechanism and is not representative of the aggregate result, which is negative against B.
-- `region_recover_vs_fail.mp4`: two no-load states at δ = 0, one with v inside the measured region and one beyond its edge.
+### Videos
+All clips are rendered from simulation runs by `experiments/run_standing.py`, `experiments/make_videos.py` and `experiments/make_readme_media.py`. Selection rules and outcomes are in `results/videos/captions.json`. Each GIF below is a labelled preview of the MP4 beside it in `results/videos/`. The falling robot passes through the table in the videos, because the table collides only with the object by design.
 
-The falling robot passes through the table in the videos, because the table collides only with the object by design.
+**`push_A_vs_C.mp4`**: one held-out push, the same for both methods, shown side by side. It was **selected by a fixed rule that favours C** (the first trial where A falls and C succeeds), so it illustrates the mechanism and is not representative of the aggregate result, which is negative against B. [MP4](results/videos/push_A_vs_C.mp4)
+
+<p align="center"><img src="results/videos/push_A_vs_C.gif" alt="Side by side: method A falls after a push while method C keeps its balance and finishes the task" width="100%"></p>
+
+**`region_recover_vs_fail.mp4`**: two no-load states at δ = 0, one with v inside the measured region and one beyond its edge. [MP4](results/videos/region_recover_vs_fail.mp4)
+
+<p align="center"><img src="results/videos/region_recover_vs_fail.gif" alt="Side view: the robot started inside the region stays upright; the one started beyond its edge falls" width="100%"></p>
+
+**`m2_standing_hold.mp4`**: the M2 standing gate, holding the 0.5 kg object with no push. [MP4](results/videos/m2_standing_hold.mp4)
+
+<p align="center"><img src="results/videos/m2_standing_hold.gif" alt="The robot stands still holding the box in a palm-up grasp" width="70%"></p>
+
+**`task_closeup.mp4`**: the clip at the top of this page, one unperturbed run of the task at s = 1. [MP4](results/videos/task_closeup.mp4)
 
 ## Development record (generated)
 

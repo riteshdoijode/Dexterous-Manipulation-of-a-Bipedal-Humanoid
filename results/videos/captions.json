@@ -23,5 +23,21 @@
   "region_v_max_at_delta0": 0.3,
   "axis": "sagittal",
   "load": "none"
+ },
+ "task_closeup.mp4": {
+  "method": "A",
+  "s": 1.0,
+  "push": null,
+  "object_kg": 0.5,
+  "fps": 25,
+  "slowdown": 4.0,
+  "left": "full body",
+  "right": "close-up",
+  "completed": true,
+  "completion_time_s": 0.5220000000000007,
+  "fall": false,
+  "dropped": false,
+  "success": true,
+  "orient_err_deg": 3.2462002392862983
  }
 }
