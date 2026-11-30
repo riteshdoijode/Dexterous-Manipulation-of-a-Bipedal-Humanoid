@@ -8,7 +8,8 @@ Milestone tracker. Every gate is a pytest run, and a gate counts as done only on
 | M1 model | done | build.py (torque motors, table collides only with object, box object), hand-parametrised test_model.py (Dex3 + Allegro), results/m1_still.png (Dex3 build) |
 | M2 standing + hold | done | Task revised (user decision): native Dex3-1, palm-up carry, −45° yaw. Gate `tests/test_standing.py` passes. `results/m2_standing.json` holds the gate metrics, and `results/videos/m2_standing_hold.mp4` is the 5 s video. |
 | M3 no-load region | done; **earlier runs failed 2 lateral checks** (reported) | Final run v4: all checks pass (symmetry 0.000). Runs v2 and v3 failed lateral checks, and the cause of the edge-column asymmetry was never found; it is now outside the IK-feasible domain. See below and `results/dev/`. |
-| M4–M6 | not started | |
+| M4 load regions | in progress (v2 run) | First full run (v1, `results/dev/m4_v1/`) exposed a controller inconsistency: the pelvis-relative hand reference was anchored to the hold-pose pelvis, while the posture path shifts the pelvis (up to about 18 mm), leaving about 9 mm of steady-state CoM error at extended poses. Fixed, and all loaded regions are being recomputed (v2). |
+| M5–M6 | not started (code written: scheduler, eval, calibration, stats, summarize, bullets, videos) | |
 
 ## M3 gate status (2026-11-29)
 

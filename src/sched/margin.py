@@ -124,3 +124,139 @@ class Margin:
 
     def __call__(self, delta, v) -> np.ndarray:
         return self.region.signed_distance(delta, v) / self.d0
+
+
+# ----------------------------------------------------------------------------- region lookup
+def _intersect(a: RegionBoundary, b: RegionBoundary) -> RegionBoundary:
+    """Column-wise intersection (same delta grid)."""
+    if not np.allclose(a.delta, b.delta):
+        raise ValueError("regions on different delta grids")
+    lo = np.fmax(a.v_lo, b.v_lo)
+    hi = np.fmin(a.v_hi, b.v_hi)
+    bad = ~(np.isfinite(lo) & np.isfinite(hi)) | (lo > hi) | np.isnan(a.v_lo) | np.isnan(b.v_lo)
+    lo, hi = lo.copy(), hi.copy()
+    lo[bad] = np.nan
+    hi[bad] = np.nan
+    return RegionBoundary(a.axis, a.delta.copy(), lo, hi, a.L, a.omega)
+
+
+class RegionLookup:
+    """Balance regions R(s, p) measured in M4 (results/region_dynamic.json) and the static hold
+    region after task completion (results/region_mass.json at the task object mass).
+
+    - s between measured levels -> the next higher measured level (conservative: faster);
+    - phase p between measured start phases p0_k <= p < p0_{k+1} -> intersection of R(s, p0_k)
+      and R(s, p0_{k+1}) (conservative); p >= last p0 -> R(s, p0_last); p >= 1 -> static region.
+    Normalisation: the no-load nominal signed distance per axis (results/region_noload.json).
+    """
+
+    def __init__(self, dynamic: dict, mass: dict, noload: dict, task_mass: float, axes=("sagittal", "lateral")):
+        self.axes = list(axes)
+        self.d0, self.geom = {}, {}
+        for ax in self.axes:
+            a = noload["axes"][ax]
+            g = a["geometry"]
+            self.geom[ax] = (g["L"], g["omega"])
+            rb0 = _rb(a, *self.geom[ax])
+            self.d0[ax] = float(rb0.signed_distance(0.0, 0.0)[0])
+        byk = {}
+        for s in dynamic["settings"]:
+            if not s["feasible"]:
+                continue
+            k = (float(s["load"]["manip"]["s"]), float(s["load"]["manip"]["p0"]))
+            byk[k] = {ax: _rb(s["regions"][ax], *self.geom[ax]) for ax in self.axes}
+        self.s_levels = sorted({k[0] for k in byk})
+        self.p_levels = sorted({k[1] for k in byk})
+        self.static = None
+        for s in mass["settings"]:
+            if s["feasible"] and abs(float(s["level"]) - task_mass) < 1e-9:
+                self.static = {ax: _rb(s["regions"][ax], *self.geom[ax]) for ax in self.axes}
+        if self.static is None:
+            raise ValueError("no static region at the task mass")
+        # precompute segment regions
+        self.seg = {}
+        for sv in self.s_levels:
+            for j, p0 in enumerate(self.p_levels):
+                nxt = self.p_levels[j + 1] if j + 1 < len(self.p_levels) else None
+                self.seg[(sv, j)] = {ax: (_intersect(byk[(sv, p0)][ax], byk[(sv, nxt)][ax]) if nxt is not None
+                                          else byk[(sv, p0)][ax]) for ax in self.axes}
+
+    def s_level(self, s: float) -> float:
+        for sv in self.s_levels:
+            if s <= sv + 1e-9:
+                return sv
+        return self.s_levels[-1]
+
+    def regions(self, s: float, p: float) -> dict:
+        if p >= 1.0:
+            return self.static
+        j = int(np.searchsorted(self.p_levels, p, side="right") - 1)
+        j = max(0, min(j, len(self.p_levels) - 1))
+        return self.seg[(self.s_level(s), j)]
+
+    def margin(self, delta_xy: np.ndarray, v_xy: np.ndarray, s: float, p: float) -> float:
+        R = self.regions(s, p)
+        out = np.inf
+        for k, ax in enumerate(self.axes):
+            rb = R[ax]
+            if len(rb.polygon()) < 3:
+                return -10.0  # empty region: no recoverable state at all
+            m = float(rb.signed_distance(delta_xy[k], v_xy[k])[0]) / self.d0[ax]
+            out = min(out, m)
+        return max(out, -10.0)
+
+
+def _rb(res: dict, L: float, omega: float) -> RegionBoundary:
+    br = res["boundary_raw"]
+    f = lambda a: np.array([np.nan if x is None else x for x in a], float)
+    return RegionBoundary(res["axis"], np.asarray(br["delta"], float), f(br["v_lo"]), f(br["v_hi"]), L, omega)
+
+
+def com_state(ep) -> tuple[np.ndarray, np.ndarray]:
+    """Robot+object CoM offset from its nominal (support centre) and velocity, horizontal."""
+    d, i = ep.d, ep.i
+    Mr, mo = ep.robot_mass, (ep.obj_mass if ep.with_object else 0.0)
+    c = Mr * d.subtree_com[i.pelvis][:2]
+    v = Mr * d.subtree_linvel[i.pelvis][:2]
+    if mo:
+        c = c + mo * d.xpos[i.object_body][:2]
+        v = v + mo * d.qvel[i.obj_dadr: i.obj_dadr + 2]
+    return c / (Mr + mo) - ep.c_des_xy, v / (Mr + mo)
+
+
+class MarginScheduler:
+    """Margin-aware time scaling: the largest measured speed level whose predicted margin
+    (current CoM state against the region measured for that speed and the current task phase)
+    is >= d_min; s_min otherwise. Raising s needs margin >= d_min + hysteresis.
+    Re-evaluated every ``period_steps`` control steps; s is rate-limited by the task runner."""
+
+    def __init__(self, lookup: RegionLookup, d_min: float, hysteresis: float = 0.05, period_steps: int = 10,
+                 s_min: float = 0.05):
+        self.lookup = lookup
+        self.d_min = float(d_min)
+        self.h = float(hysteresis)
+        self.period = int(period_steps)
+        self.s_min = float(s_min)
+        self.reset(None)
+
+    def reset(self, ep) -> None:
+        self.k = 0
+        self.s = None
+        self.last_margins = {}
+
+    def __call__(self, ep, p: float, t_manip: float) -> float:
+        if self.s is not None and self.k % self.period != 0:
+            self.k += 1
+            return self.s
+        self.k += 1
+        dxy, vxy = com_state(ep)
+        chosen = self.s_min
+        for sv in sorted(self.lookup.s_levels, reverse=True):
+            m = self.lookup.margin(dxy, vxy, sv, p)
+            self.last_margins[sv] = m
+            need = self.d_min + (self.h if (self.s is not None and sv > self.s + 1e-9) else 0.0)
+            if m >= need:
+                chosen = sv
+                break
+        self.s = max(self.s_min, chosen)
+        return self.s

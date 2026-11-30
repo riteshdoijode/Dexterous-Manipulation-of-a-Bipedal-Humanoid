@@ -88,10 +88,14 @@ class Episode:
         if hold_pos is not None:
             self.traj.p0 = np.asarray(hold_pos, float)
         self.fr = foot_reference(self.b)
+        self.obj_mass = float(self.m.body_mass[self.i.object_body])
+        self.robot_mass = self.wbc.mass
         q0 = _bent_init(self.b, cfg)
         r0 = self.traj.ref(0.0)
+        # Nominal pose and posture path use the same CoM target as the WBC: the robot CoM placed
+        # so that the robot+object CoM is over the support centre (object at the grasp site).
         self.q_nom, self.ik_info = stance_ik(
-            self.b, self.fr.support_center, cfg["task"]["stance"]["pelvis_height"],
+            self.b, self._robot_com_target(r0.pos), cfg["task"]["stance"]["pelvis_height"],
             hand_targets={self.side: (r0.pos, r0.rot)} if arm_mode == "hold" else None,
             q_init=q0, posture_q=q0, foot_ref=self.fr)
         self.posture = self.q_nom[self.wbc.act_qadr].copy()
@@ -99,23 +103,29 @@ class Episode:
         # the hand reference, so the posture task does not fight the hand task).
         self.path_p = np.linspace(0.0, 1.0, 11)
         self.path_q = None
+        self.path_pel_p = self.path_pel_R = None
         if arm_mode == "hold":
-            Q, qprev = [], self.q_nom
+            Q, PP, PR, qprev = [], [], [], self.q_nom
+            dk = mujoco.MjData(self.m)
             for p_ in self.path_p:
                 r_ = self.traj.ref(float(p_))
-                qp_, _ = stance_ik(self.b, self.fr.support_center, cfg["task"]["stance"]["pelvis_height"],
+                qp_, _ = stance_ik(self.b, self._robot_com_target(r_.pos), cfg["task"]["stance"]["pelvis_height"],
                                    hand_targets={self.side: (r_.pos, r_.rot)}, q_init=qprev, posture_q=q0,
                                    foot_ref=self.fr, iters=200)
                 Q.append(qp_[self.wbc.act_qadr])
+                dk.qpos[:] = qp_
+                mujoco.mj_kinematics(self.m, dk)
+                PP.append(dk.xpos[self.i.pelvis].copy())
+                PR.append(dk.xmat[self.i.pelvis].reshape(3, 3).copy())
                 qprev = qp_
             self.path_q = np.array(Q)
+            self.path_pel_p = np.array(PP)
+            self.path_pel_R = np.array(PR)
         # finger bookkeeping (WBC order = sorted finger actuators)
         self.left_fing = np.array(self.i.finger_act["left"], dtype=int)
         self.left_qadr = self.wbc.act_qadr[self.left_fing] if len(self.left_fing) else np.zeros(0, int)
         self.left_dof = self.i.act_dof[self.left_fing] if len(self.left_fing) else np.zeros(0, int)
         self.left_target = self.q_nom[self.left_qadr] if len(self.left_fing) else np.zeros(0)
-        self.obj_mass = float(self.m.body_mass[self.i.object_body])
-        self.robot_mass = self.wbc.mass
         # nominal references from the IK pose
         dd = mujoco.MjData(self.m)
         dd.qpos[:] = self.q_nom
@@ -152,6 +162,12 @@ class Episode:
         self.wbc.reset()
         self.foot0 = {s: (d.site_xpos[i.foot_site[s]].copy(), d.site_xmat[i.foot_site[s]].reshape(3, 3).copy())
                       for s in ("left", "right")}
+
+    def _robot_com_target(self, obj_pos: np.ndarray) -> np.ndarray:
+        c = self.fr.support_center.copy()
+        if not self.with_object:
+            return c
+        return c + (self.obj_mass / self.robot_mass) * (c - np.asarray(obj_pos, float)[:2])
 
     def _park_object(self) -> None:
         d, i = self.d, self.i
@@ -239,16 +255,28 @@ class Episode:
         ph = float(np.clip(phase, 0.0, 1.0))
         return np.array([np.interp(ph, self.path_p, self.path_q[:, j]) for j in range(self.path_q.shape[1])])
 
-    def to_pelvis_frame(self, h: HandRef) -> HandRef:
+    def pelvis_pose_at(self, phase: float | None) -> tuple[np.ndarray, np.ndarray]:
+        """Pelvis pose of the task's IK configuration at this phase (nominal if unknown)."""
+        if self.path_pel_p is None or phase is None:
+            return self.pelvis_p, self.pelvis_R
+        ph = float(np.clip(phase, 0.0, 1.0))
+        k = min(int(np.searchsorted(self.path_p, ph, side="right") - 1), len(self.path_p) - 2)
+        a = (ph - self.path_p[k]) / (self.path_p[k + 1] - self.path_p[k])
+        pos = (1 - a) * self.path_pel_p[k] + a * self.path_pel_p[k + 1]
+        R = self.path_pel_R[k] if a < 0.5 else self.path_pel_R[k + 1]  # orientations differ by < 0.1 deg
+        return pos, R
+
+    def to_pelvis_frame(self, h: HandRef, phase: float | None = None) -> HandRef:
         """Map a task reference given in the nominal frame to the current pelvis frame.
 
         The manipulation task is defined relative to the pelvis: hand = T_pelvis(t) T_pelvis_nom^-1
         hand_nom. The reference velocity includes the pelvis motion at the hand point, so the hand
         task does not resist whole-body sway; at the nominal pelvis pose this is the world task."""
         d, i = self.d, self.i
+        pp0, pR0 = self.pelvis_pose_at(phase if phase is not None else 0.0)
         Rp = d.xmat[i.pelvis].reshape(3, 3)
-        A = Rp @ self.pelvis_R.T
-        pos = d.xpos[i.pelvis] + A @ (h.pos - self.pelvis_p)
+        A = Rp @ pR0.T
+        pos = d.xpos[i.pelvis] + A @ (h.pos - pp0)
         jp, jr = np.zeros((3, self.m.nv)), np.zeros((3, self.m.nv))
         mujoco.mj_jac(self.m, d, jp, jr, pos, i.pelvis)
         v_pt, w_p = jp @ d.qvel, jr @ d.qvel
@@ -259,7 +287,7 @@ class Episode:
         if self.arm_mode == "neutral":
             hand = None  # arms held by the posture task only
         else:
-            hand = self.to_pelvis_frame(hand if hand is not None else self.traj.ref(0.0))
+            hand = self.to_pelvis_frame(hand if hand is not None else self.traj.ref(0.0), phase)
         return WBCRefs(com=self.com_target(), pelvis_rot=self.pelvis_R, torso_rot=self.torso_R,
                        hand=hand, posture=self.posture_at(phase))
 

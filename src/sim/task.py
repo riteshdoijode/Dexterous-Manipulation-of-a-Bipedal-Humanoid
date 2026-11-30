@@ -42,7 +42,8 @@ def _angle_deg(Ra: np.ndarray, Rb: np.ndarray) -> float:
     return float(np.degrees(np.linalg.norm(Rot.from_matrix(Ra.T @ Rb).as_rotvec())))
 
 
-def run_task(ep, cfg: dict, policy, push: Push | None = None, frames_cb=None, margin_fn=None) -> dict:
+def run_task(ep, cfg: dict, policy, push: Push | None = None, frames_cb=None, margin_fn=None,
+             margin_threshold: float | None = None) -> dict:
     """Run one task episode from the settled nominal hold state. Returns metrics (dict)."""
     tc = cfg["task"]["reorient"]
     ev = cfg["eval"]
@@ -68,6 +69,7 @@ def run_task(ep, cfg: dict, policy, push: Push | None = None, frames_cb=None, ma
     peak_ratio, peak_abs = 0.0, 0.0
     fall, fall_reason, dropped = False, "", False
     min_margin = np.inf
+    n_m, n_m_ok = 0, 0
     s_trace = []
     n_max = int(round(timeout_s / dt))
     k = 0
@@ -101,8 +103,11 @@ def run_task(ep, cfg: dict, policy, push: Push | None = None, frames_cb=None, ma
         r = np.abs(np.clip(tau, -i.tau_max, i.tau_max)) / i.tau_max
         peak_ratio = max(peak_ratio, float(r[ep.wbc.body_act].max()))
         peak_abs = max(peak_abs, float(np.abs(tau[ep.wbc.body_act]).max()))
-        if margin_fn is not None and tm >= 0:
-            min_margin = min(min_margin, float(margin_fn(ep)))
+        if margin_fn is not None and tm >= 0 and k % 10 == 0:
+            mv = float(margin_fn(ep, s, p))
+            min_margin = min(min_margin, mv)
+            n_m += 1
+            n_m_ok += int(margin_threshold is not None and mv >= margin_threshold)
         if k % 10 == 0:
             if d.xpos[i.pelvis][2] < pz0 - fall_cfg["pelvis_drop_m"]:
                 fall, fall_reason = True, "pelvis_drop"
@@ -131,6 +136,7 @@ def run_task(ep, cfg: dict, policy, push: Push | None = None, frames_cb=None, ma
         "orient_err_deg": orient_err, "success": success, "energy_J": energy,
         "peak_tau_ratio": peak_ratio, "peak_tau_Nm": peak_abs,
         "min_margin": (None if not np.isfinite(min_margin) else min_margin),
+        "margin_samples": n_m, "margin_samples_ge_threshold": n_m_ok, "margin_threshold": margin_threshold,
         "qp_failures": int(np.sum(~np.asarray(ep.log.qp_ok))),
         "t_end_s": ep.t - t_start, "s_trace": s_trace,
     }

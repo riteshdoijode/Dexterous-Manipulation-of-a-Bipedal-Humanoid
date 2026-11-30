@@ -17,3 +17,32 @@ success:
   # errors are <= 4.7 deg (results/task_study.json), so the tolerance absorbs in-hand settling
   # but rejects a reorientation that did not happen (45 deg error).
   orient_tol_deg: 15.0
+
+# ----------------------------------------------------------------------------- M5 protocol
+methods: [A, B, C]     # A: s = 1 (manipulation-agnostic); B: fixed slowdown s_B; C: margin-aware scheduler
+object_kg: 0.5
+seeds:
+  calibration: {start: 0, n: 100}       # tuning only
+  heldout: {start: 10000, n: 100}       # reported results only
+quick_n: 10
+push:
+  body: torso_link
+  duration_s: 0.1                       # force = impulse / duration, horizontal, random direction
+  onset_frac: [0.1, 0.9]                # onset ~ U(onset_frac) * T_A after manipulation start (T_A = T_nom)
+  include_zero: true                    # an unpushed condition is always evaluated
+  candidate_impulses_Ns: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20]
+  target_fall_rates_A: [0.10, 0.37, 0.63, 0.90]   # pick the candidate closest to each target (distinct)
+  magnitudes_Ns: null                   # CALIBRATE (method A, calibration seeds)
+scheduler:
+  d_min_candidates: [0.0, 0.1, 0.2, 0.3, 0.5]
+  d_min: null                           # CALIBRATE: max pooled task success over all conditions (incl. zero push)
+                                        # on calibration seeds; ties -> lower mean completion time
+  hysteresis: 0.05
+  period_steps: 10                      # 50 Hz
+baseline_B:
+  s_B: null                             # CALIBRATE: s such that B's mean completion time (completed trials,
+                                        # all conditions pooled, calibration seeds) matches C's (bisection)
+  bisection_iters: 6
+headline:
+  pooled_over: nonzero                  # summary rates pool the nonzero-impulse conditions
+stats: {conf: 0.95, n_boot: 10000}
