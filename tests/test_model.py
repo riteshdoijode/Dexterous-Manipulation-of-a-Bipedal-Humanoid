@@ -1,4 +1,4 @@
-"""M1: model assembly tests (G1 + Dex3-1 hands + table + object)."""
+"""M1: model assembly tests (G1 + hand + table + object), for both supported hands."""
 import mujoco
 import numpy as np
 import pytest
@@ -6,19 +6,28 @@ import pytest
 from src.common.config import load_config
 from src.model.build import build_model, reset_to_stand
 
+# robot dofs (excluding the 6 floating-base dofs): G1 29 + hand joints
+EXPECTED = {"dex3": {"nu": 43, "fingers": (7, 7)}, "allegro": {"nu": 29 + 16, "fingers": (0, 16)}}
 
-@pytest.fixture(scope="module")
-def built():
-    return build_model(load_config())
+
+def _cfg(hand):
+    cfg = load_config()
+    cfg["model"]["robot"]["hand"] = hand
+    return cfg
+
+
+@pytest.fixture(scope="module", params=["dex3", "allegro"])
+def built(request):
+    return build_model(_cfg(request.param))
 
 
 def test_compiles_with_expected_dims(built):
     m, i = built.model, built.idx
-    # 29-DOF G1 + 2 x 7-DOF Dex3 hands + free base (7 qpos / 6 dof) + free object
-    assert i.nq_robot == 7 + 43 and i.nv_robot == 6 + 43
+    e = EXPECTED[built.cfg["model"]["robot"]["hand"]]
+    assert m.nu == e["nu"]
+    assert i.nq_robot == 7 + e["nu"] and i.nv_robot == 6 + e["nu"]
     assert m.nq == i.nq_robot + 7 and m.nv == i.nv_robot + 6
-    assert m.nu == 43
-    assert len(i.finger_act["right"]) == 7 and len(i.finger_act["left"]) == 7
+    assert (len(i.finger_act["left"]), len(i.finger_act["right"])) == e["fingers"]
 
 
 def test_pelvis_is_body_1(built):
@@ -33,10 +42,15 @@ def test_actuators_are_torque_motors(built):
     assert np.allclose(m.actuator_gainprm[:, 0], 1.0)
     assert np.all(m.actuator_biastype == mujoco.mjtBias.mjBIAS_NONE)
     assert np.all(m.actuator_ctrllimited == 1) and np.all(m.actuator_forcelimited == 1)
-    # torque limits preserved from the menagerie forcerange
     assert np.allclose(m.actuator_ctrlrange, m.actuator_forcerange)
     assert np.allclose(m.actuator_ctrlrange[:, 1], -m.actuator_ctrlrange[:, 0])
     assert m.actuator_ctrlrange[:, 1].min() > 0
+
+
+def test_hand_joints_limited(built):
+    m = built.model
+    for a in built.idx.finger_act["right"]:
+        assert m.jnt_limited[m.actuator_trnid[a, 0]]
 
 
 def test_keyframe_has_zero_ctrl_and_object(built):
@@ -56,10 +70,9 @@ def test_collision_filtering(built):
     m, i = built.model, built.idx
     robot_geoms = [g for g in range(m.ngeom) if m.body_rootid[m.geom_bodyid[g]] == i.pelvis and m.geom_contype[g]]
     assert len(robot_geoms) > 0
-    # table never touches the robot (cannot be used as support)
     assert not any(_collides(m, g, i.table_geom) for g in robot_geoms)
-    # object touches robot hand geoms and the table
-    hand_geoms = [g for g in robot_geoms if "right_hand" in (mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_BODY, m.geom_bodyid[g]) or "")]
+    hand_bodies = {int(m.jnt_bodyid[m.actuator_trnid[a, 0]]) for a in i.finger_act["right"]}
+    hand_geoms = [g for g in robot_geoms if m.geom_bodyid[g] in hand_bodies]
     assert hand_geoms and all(_collides(m, g, i.object_geom) for g in hand_geoms)
     assert _collides(m, i.object_geom, i.table_geom)
 

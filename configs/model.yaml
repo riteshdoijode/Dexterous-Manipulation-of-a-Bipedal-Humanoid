@@ -1,9 +1,47 @@
 # Model construction parameters (src/model/build.py).
 robot:
   menagerie_name: unitree_g1
-  entry: scene_with_hands        # G1 29-DOF + Dex3-1 hands, floor, lights
+  # Hand on the manipulating arm. dex3 = the G1's own Dex3-1 (menagerie g1_with_hands).
+  # allegro = Wonik Allegro attached to the right wrist via MjSpec (user decision
+  # 2026-11-29, after the Dex3-1 contact grasp failed on MuJoCo 3.17 and 4.0.1;
+  # see results/grasp_probe/ and STATUS.md).
+  hand: allegro
   keyframe: stand
   manip_hand: right              # hand that holds/reorients the object
+
+hands:
+  dex3:
+    entry: scene_with_hands        # G1 29-DOF + Dex3-1 hands, floor, lights
+    # Grasp centre in the right_wrist_yaw_link frame: x = finger direction,
+    # y = thumb/finger opposition axis. Centred in the measured thumb-palm gap (y 0.0105..0.0401).
+    grasp_site_local_pos: [0.14, 0.0253, 0.0]
+    object_half_size: [0.02, 0.0135, 0.05]   # 2.7 cm thick: fits the 2.96 cm thumb-palm gap
+    sim_options: {}
+  allegro:
+    entry: scene                   # G1 29-DOF without hands (rubber-hand visual), floor, lights
+    menagerie_name: wonik_allegro
+    model_entry: right_hand
+    root_body: palm
+    prefix: "allegro/"
+    remove_geom_mesh: right_rubber_hand
+    # Palm-local -> wrist frame: local z (fingers) -> wrist x, local +x (palm face) -> wrist +y,
+    # local y -> wrist z  (120 deg about (1,1,1)). Palm base (local z=-0.095) sits at wrist x=0.05.
+    mount_pos: [0.145, 0.0093, 0.0]
+    mount_quat: [0.5, 0.5, 0.5, 0.5]
+    # Allegro V4 max joint torque 0.70 Nm (vendor spec sheets; some list 0.17 Nm rated with
+    # 0.70 Nm overdrive, see NOTES.md). Menagerie's Allegro has no force limit.
+    torque_limit: 0.7
+    # Best of an exploratory manual search (~130 configs; scratch scripts, not in the repo): object centre
+    # 3 cm toward the wrist from the finger base, 2 mm off the palm face. NOT a working grasp yet.
+    grasp_site_local_pos: [0.115, 0.0424, 0.0]
+    # Menagerie's Allegro has no joint armature; with ~8 g distal links MuJoCo's soft joint
+    # limits then fail under torque control (ffj3 reached 2.05 rad vs 1.618 limit at 0.3 Nm,
+    # standalone menagerie model). 0.01 kg m^2 = the G1/Dex3 joint armature (reflected rotor
+    # inertia of geared finger drives; Allegro gear ratio 1:369).
+    joint_armature: 0.01
+    object_half_size: [0.02, 0.02, 0.06]     # wrist frame: finger dir, palm normal, spread axis
+    # Menagerie's Allegro model uses these options; applied to the whole scene.
+    sim_options: {cone: elliptic, impratio: 10}
 
 actuators:
   # Menagerie G1 uses <position> servos (kp=500). The WBC outputs joint torques,
@@ -13,7 +51,7 @@ actuators:
 
 object:
   shape: box
-  half_size: [0.02, 0.015, 0.05]   # [m] along palm-frame (finger dir, opposition dir, index-middle axis)
+  half_size: [0.02, 0.0135, 0.05]  # [m] default; overridden per hand by hands.<hand>.object_half_size (grasp-site frame)
   mass: 0.5                        # [kg] default; swept in configs/loads.yaml
   friction: [1.0, 0.005, 0.0001]   # sliding, torsional, rolling
   condim: 4                        # adds torsional friction at finger contacts
@@ -38,9 +76,8 @@ render:
   offwidth: 1280
   offheight: 720
 
-grasp_site:
-  # Grasp centre in the palm body frame ({side}_wrist_yaw_link): x = finger
-  # direction, y = thumb/finger opposition axis (mirrored for the left hand).
-  # From the Dex3-1 collision geometry: fingers start at x=0.119, and the thumb tip
-  # sits at y~+0.05 while the fingers sit at y~-0.005.
-  local_pos: [0.14, 0.022, 0.0]
+grasp_weld:
+  # Soft weld palm->object, INACTIVE by default. Active only while the fingers
+  # close during grasp initialisation (excluded from all metrics), and in the
+  # documented weld sensitivity analysis.
+  solref: [0.02, 1.0]

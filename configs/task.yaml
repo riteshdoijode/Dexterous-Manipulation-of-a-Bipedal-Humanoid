@@ -1,0 +1,42 @@
+# Manipulation task and stance parameters.
+stance:
+  pelvis_height: 0.74          # [m] bent-knee nominal stance (stand keyframe has 0.79 with straight, singular knees)
+  init_leg: {hip_pitch: -0.3, knee: 0.6, ankle_pitch: -0.3}   # IK initial guess away from the knee singularity
+
+hand:
+  # hand type is set in configs/model.yaml (robot.hand)
+  side: right
+  weld_s: 0.4                  # grasp initialisation: weld held while fingers close (excluded from metrics)
+  dex3:
+    thumb0_target: 0.0
+    thumb1_target: -1.047      # lower joint limit: thumb opposed to index/middle
+    kp_thumb0: 10.0            # [Nm/rad]
+    kp_thumb1: 20.0
+    squeeze_thumb2: -0.5       # [Nm] constant closing torque (negative = toward the fingers)
+    squeeze_base: 0.25         # [Nm] index_0 / middle_0 closing torque
+    distal_target: 0.3
+    kp_distal: 1.0
+    kd: 0.02
+    ramp_s: 0.2
+    squeeze_scale: 1.0
+  allegro:
+    spread_target: [0.0, 0.0, 0.0]    # ff, mf, rf j0
+    kp_spread: 20.0                   # stiff (saturates at the 0.7 Nm limit)
+    squeeze_flex: [0.6, 0.6, 0.6]     # [Nm] closing torque on j1, j2, j3 of each finger
+    thumb0_target: 1.3                # opposition (range 0.263..1.396)
+    thumb1_target: 0.9
+    kp_thumb: 20.0
+    squeeze_thumb: [0.6, 0.6]         # [Nm] thumb j2, j3
+    kd: 0.01
+    ramp_s: 0.2
+    squeeze_scale: 1.0
+
+reorient:
+  # In-grasp reorientation via hand trajectory (user decision 2026-11-29):
+  # 90 deg roll about the forward (world x) axis while moving from the near-body
+  # hold pose to an extended presentation pose. Yaw about vertical was IK-infeasible.
+  hold_pos: [0.26, -0.18, 0.86]      # grasp-site position [m], world frame
+  hold_rpy_deg: [0.0, 0.0, 0.0]      # palm frame = world frame: fingers forward, thumb toward midline, box upright
+  present_pos: [0.40, -0.18, 0.95]
+  axis: [1.0, 0.0, 0.0]
+  theta_deg: 90.0

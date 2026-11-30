@@ -4,7 +4,7 @@ All findings below were checked against the **installed** packages in `.venv` (P
 
 | package | version | why this version |
 |---|---|---|
-| mujoco | 3.17.0 | The last 3.x release (2026-10-22). 4.0.0 (2026-11-06) is a new major release whose 4.0.1 fixes a sparse-Cholesky bug that gave wrong accelerations. mink 1.4.0 (2026-11-01) predates 4.0. |
+| mujoco | **4.0.1** | 3.17.0 was pinned at first, as the last 3.x release and contemporary with mink 1.4.0. On 2026-11-29 the user asked to retry the grasp on MuJoCo 4, so the pin moved to 4.0.1. The 4.0 Python distribution is split into `mujoco-core` and `mujoco-studio`. 4.0.1 fixes a 4.0.0 sparse-Cholesky bug. All APIs below were re-checked on 4.0.1. |
 | mujoco-menagerie | 2026.11.4 | menagerie commit `79a68d43c43bf2a2b281495be4c0fe7759506db2`; `unitree_g1` oid `b1954d9b3940949d…` |
 | mink | 1.4.0 | latest |
 | qpsolvers | 4.13.0 | latest; available solvers here are `['daqp', 'proxqp']` |
@@ -46,3 +46,23 @@ All findings below were checked against the **installed** packages in `.venv` (P
 
 ## Speed baseline
 - Raw physics of the G1 with hands under the stock position servos runs at about 1000 steps in 0.05 s on the M3 Pro, roughly 20k steps/s, so the QP controller will dominate run time.
+
+## Added after the MuJoCo 4.0.1 upgrade and the grasp work (2026-11-29)
+- **4.0.1 API re-check:** `mj_fullM(m, d, dst)`, `mj_jacDot` and `mj_subtreeVel` all behave as above.
+- **Multi-point convex contact (multiccd) is on by default in 4.0.1:** `mjtDisableBit.mjDSBL_MULTICCD` exists, and there is no enable flag for it.
+- **Weld equality data** (`mjEQ_WELD`, `eq_data` of size 12):
+  - layout: anchor(3), relpos(3), relquat(4), torquescale(1), unused(1);
+  - **MjSpec's default anchor is (0, 1, 0)**, so it must be zeroed explicitly (`build.py` does this);
+  - relpose convention, verified with `efc_pos = 0`: relpos = R1ᵀ(p2 − p1), relquat = q1⁻¹·q2, with body1 = palm and body2 = object;
+  - it can be toggled at run time with `d.eq_active[i]`.
+- **`mj_step1` / `mj_step2`** split a step so that forces (`qfrc_applied`, `ctrl`) can be set from the step's own forward pass. The grasp probe uses this to cancel gravity on kinematically driven dofs.
+- **Kinematic-drive pitfall:** overwriting `qpos` of a free-floating robot each step while gravity acts inside the step makes attached objects slip, because the robot sags by about g·dt² and is then teleported back. The earlier Dex3 grasp diagnosis was produced with this bug; see STATUS.md.
+- **`mj_contactForce` sign:** the contact frame normal points from geom1 to geom2, and +force acts on geom2. `wbc.external_contact_wrench` uses this convention.
+- **MjSpec attach (Allegro onto the G1 wrist):**
+  - mounted with `frame = wrist.add_frame(pos, quat)` then `frame.attach_body(hand.body('palm'), 'allegro/', '')`;
+  - the child's `<option>` is ignored, and attach warns if it differs, so the parent's `cone` and `impratio` are set before attaching;
+  - joints, ranges and limits carry over, with `jnt_limited` True for all 16;
+  - actuators carry over; the Menagerie Allegro actuators are `<position kp=1>` with no forcerange, so they are set to ±0.7 N·m and converted to torque motors.
+- **Allegro V4 joint torque:** the 0.70 N·m maximum comes from vendor spec sheets (knoxlabs.com, mybotshop.de). Wevolver and a wiki list 0.17 N·m rated with 0.70 N·m as an overdrive peak. Wonik's official datasheet was not found, and the 0.70 N·m peak is used.
+- **Allegro armature:** the Menagerie Allegro has zero joint armature and distal links of about 8 g. Under torque control MuJoCo's soft joint limits fail (ffj3 reached 2.05 rad against a 1.618 rad limit at a constant 0.3 N·m). `hands.allegro.joint_armature = 0.01` restores the limits.
+- **Menagerie G1 `g1` entry (no hands):** the right wrist carries only a visual mesh `right_rubber_hand` (contype 0), which is removed when the Allegro is attached. Robot mass is 33.34 kg without hands, and 33.99 kg with the Allegro on the right wrist.

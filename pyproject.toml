@@ -5,7 +5,7 @@ description = "Balance-aware dexterous manipulation for a bipedal humanoid: COM 
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-    "mujoco==3.17.0",
+    "mujoco==4.0.1",
     "mujoco-menagerie==2026.11.4",
     "mink==1.4.0",
     "qpsolvers==4.13.0",

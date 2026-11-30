@@ -1,0 +1,21 @@
+# Whole-body QP controller (src/control/wbc.py).
+mu_ctrl_factor: 0.8        # controller friction = 0.8 x simulated foot friction (inner safety margin)
+fz_min: 1.0                # [N] per foot contact point (unilateral, keeps every corner loaded)
+fz_max: 400.0              # [N]
+foot_damping: 20.0         # [1/s] foot spatial-acceleration stabilisation: a_foot = -Kd v_foot
+joint_limit_horizon: 0.05  # [s] acceleration bounds keep q inside limits over this horizon
+joint_limit_margin: 0.02   # [rad]
+use_object_wrench: true    # measured hand-object contact wrench enters the dynamics (assumes wrist F/T sensing)
+
+tasks:
+  com:     {weight: [100.0, 100.0, 50.0], kp: [40.0, 40.0, 60.0], kd: [12.6, 12.6, 15.5]}
+  pelvis:  {weight: 50.0, kp: 100.0, kd: 20.0}           # orientation only
+  torso:   {weight: 20.0, kp: 100.0, kd: 20.0}           # orientation only
+  hand:    {weight: [30.0, 30.0, 30.0, 10.0, 10.0, 10.0], kp: [200.0, 200.0, 200.0, 150.0, 150.0, 150.0], kd: [28.0, 28.0, 28.0, 24.0, 24.0, 24.0]}
+  posture: {weight: 1.0, kp: 50.0, kd: 14.0}             # all non-finger actuated joints
+  reg_qacc: 1.0e-4
+  reg_force: 1.0e-3        # towards the equal-share nominal force (centres the CoP)
+
+solver:
+  eps_abs: 1.0e-6
+  max_iter: 2000

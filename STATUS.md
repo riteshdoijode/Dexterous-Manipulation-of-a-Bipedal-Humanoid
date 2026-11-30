@@ -4,10 +4,41 @@ Milestone tracker. Every gate is a pytest run, and a gate counts as done only on
 
 | milestone | state | notes |
 |---|---|---|
-| M0 setup | done | pinned env (uv, Py3.12), NOTES.md API findings, layout, test_env.py |
-| M1 model | done | build.py (torque motors, table collides only with object, box object), test_model.py, results/m1_still.png |
-| M2 standing + hold | not started | |
-| M3 no-load region | not started | |
-| M4 load regions | not started | |
-| M5 scheduler + evaluation | not started | |
-| M6 packaging | not started | |
+| M0 setup | done | pinned env (uv, Py3.12), NOTES.md API findings, layout, test_env.py. mujoco 3.17.0 → **4.0.1** on user instruction (2026-11-29). |
+| M1 model | done | build.py (torque motors, table collides only with object, box object), hand-parametrised test_model.py (Dex3 + Allegro), results/m1_still.png (Dex3 build) |
+| M2 standing + hold | **BLOCKED: needs a decision** | No contact grasp holds the object through the task (Dex3 and Allegro, MuJoCo 4.0.1). The WBC (`src/control/wbc.py`) is written but **not yet tested**. |
+| M3–M6 | not started | |
+
+## M2 blocker: contact grasp (updated 2026-11-29)
+
+### Correction to the earlier diagnosis
+The first version of the grasp probe moved the robot "kinematically" by overwriting its joint positions each step. It still let the free-floating robot sag under gravity *inside* each physics step, so the hand dropped by about g·dt² per step and was then teleported back. That made every friction grasp slip. **The first Dex3 diagnosis was produced with this flawed harness, including the "rigid vise drops the box" result, so those numbers are invalid.** The harness now:
+- cancels gravity and Coriolis on the driven robot dofs inside the step (`mj_step1` → `qfrc_applied` → `mj_step2`);
+- imposes path-consistent velocities;
+- lets only the hand geoms collide.
+
+The palm now deviates 0.01 mm over a 2 s static hold. The weld positive control holds the box: ≤ 1 mm static drift at every mass, and ≤ 14 mm maximum drift during the task motion.
+
+### Results with the corrected harness (MuJoCo 4.0.1, `experiments/grasp_probe.py`)
+Protocol:
+- The task is a palm-forward hold with the box upright, then a 90° roll about the forward axis while moving to the presentation pose over 1 s.
+- Weld-assisted finger closure lasts 0.4 s, followed by a 2 s static hold, the 1 s move and a 1 s final hold.
+- A run counts as a drop if drift exceeds 20 mm.
+- Grid: masses 0.5, 1 and 2 kg × contact settings {default, impratio 10 + elliptic, noslip 20} × squeeze ×1/×2, plus the weld control.
+
+| hand | files | non-weld runs dropped | best non-weld run |
+|---|---|---|---|
+| Dex3-1 (native) | `results/grasp_probe/dex3_mujoco4.json` | 18/18 | 0.5 kg, impratio 10: 349 mm static drift |
+| Allegro (attached, 0.7 N·m limit, armature 0.01) | `results/grasp_probe/allegro_mujoco4.json` | 18/18 | 0.5 kg, noslip: 45 mm static drift and 94 mm maximum |
+
+Before the official Allegro run, an exploratory search of about 130 Allegro configurations was run. It varied box size, placement along the fingers, thumb rotation, squeeze torques, spread/thumb stiffness, joint armature, noslip and impratio; none held the box. Those scratch scripts are not in the repo.
+
+Observations:
+- The box creeps and pivots out of the hand while static. Noslip does not stop it, so the cause is the grasp yielding (fingers and thumb are torque-limited and pivot about the contacts), not soft-contact creep.
+- In the task's start pose the palm is vertical, so the object's weight must be carried by friction along the finger-spread axis.
+- **Model finding:** the Menagerie Allegro has no joint armature. Under torque control its soft joint limits fail: at a constant 0.3 N·m, ffj3 reached 2.05 rad against its 1.618 rad limit, both standalone and attached. 0.01 kg·m² of armature (the G1/Dex3 value) fixes the limit overshoot, but not the grasp.
+
+### Options (user decision needed)
+- **A. Weld grasp plus a friction-capacity drop criterion.** The object is welded to the palm. Each step, the weld's constraint wrench is compared with a grasp-capacity model, μ times the maximum finger squeeze from the torque limits, and the weld is released if it is exceeded, so the object physically falls. The fingers close around the object visually. This would be disclosed as a reduced-order grasp model.
+- **B. Change the task so gravity is carried by geometry, not friction.** For example: a palm-up hold with the object resting in the palm; an object with a lip or handle that hooks over the fingers; or reversing the roll so the hold starts palm-up. The roll would still end with a vertical palm unless the axis or direction changes.
+- **C. More Allegro grasp engineering**, such as fingertip pads with soft contact (`solref`) or position-controlled fingers. The time this would take is uncertain.

@@ -11,3 +11,4 @@ Lecture_Gait_Concepts_Terminologies.pdf
 # scratch / intermediate outputs (final results are committed)
 results/tmp/
 results/**/*.partial
+MUJOCO_LOG.TXT
