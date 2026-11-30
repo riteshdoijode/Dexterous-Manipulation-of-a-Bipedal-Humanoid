@@ -117,11 +117,15 @@ def plot_factor(factor: str, out: dict, noload: dict, path) -> None:
         for sp in ("top", "right"):
             ax.spines[sp].set_visible(False)
         ax.tick_params(colors=TEXT2)
-    axes[1].legend(fontsize=7, frameon=False, loc="upper right")
+    hs, ls = {}, {}
+    for ax in axes:
+        for h, l in zip(*ax.get_legend_handles_labels()):
+            hs.setdefault(l, h)
+    fig.legend(list(hs.values()), list(hs.keys()), fontsize=7, frameon=False, loc="lower center", ncol=3)
     title = {"mass": "Region vs static object mass (hold pose)", "dynamic": "Region vs task speed s (start phase p0 = 0)",
              "extension": "Region vs arm extension (0.5 kg)"}[factor]
     fig.suptitle(title, x=0.01, ha="left", fontsize=11)
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0.12, 1, 1))
     fig.savefig(path)
     plt.close(fig)
 
@@ -136,12 +140,14 @@ def plot_ratios(factor: str, out: dict, path) -> None:
                 if s["feasible"]:
                     byS.setdefault(s["level"], []).append(s)
             xs = sorted(byS)
-            acc = [np.mean([v["regions"][axis]["grid"]["meas_hand_acc_median"] for v in byS[k]]) for k in xs]
+            acc = [out["unperturbed_peak_hand_acc"][f"{k:g}"] for k in xs]
             worst = [min(v["stats"][axis]["area_ratio_vs_noload"] for v in byS[k]) for k in xs]
             mean = [np.mean([v["stats"][axis]["area_ratio_vs_noload"] for v in byS[k]]) for k in xs]
             ax.plot(acc, mean, "-o", color=c, lw=2, ms=6, label=f"{axis}: mean over p0")
             ax.plot(acc, worst, "--o", color=c, lw=2, ms=6, mfc="white", label=f"{axis}: worst p0")
-            ax.set_xlabel("measured peak hand acceleration [m/s²] (median trial, mean over p0)")
+            ax.set_xlabel("measured peak hand acceleration of the unperturbed task at speed s [m/s²]")
+            for k, xv in zip(xs, acc):
+                ax.annotate(f"s={k:g}", (xv, 1.0), textcoords="offset points", xytext=(0, 6), ha="center", fontsize=7, color=TEXT2)
         else:
             pts = [(s["level"], s["stats"][axis]["area_ratio_vs_noload"]) for s in out["settings"] if s["feasible"]]
             ax.plot([p[0] for p in pts], [p[1] for p in pts], "-o", color=c, lw=2, ms=6, label=axis)
@@ -157,16 +163,39 @@ def plot_ratios(factor: str, out: dict, path) -> None:
     plt.close(fig)
 
 
+def unperturbed_hand_acc(cfg, s_levels) -> dict:
+    """Peak grasp-site acceleration (20 ms finite difference) of the full task from p = 0 at speed s,
+    starting at the nominal state with no perturbation (manipulation-induced acceleration)."""
+    out = {}
+    T = float(cfg["task"]["reorient"]["T_nom_s"])
+    for sv in s_levels:
+        r = RegionRunner(cfg, Load("acc", object_mass=cfg["loads"]["dynamic"]["object_kg"], manip={"s": float(sv), "p0": 0.0}))
+        res = r.run("sagittal", 0.0, 0.0, horizon=T / sv + 0.3)
+        out[f"{sv:g}"] = res.extra["meas_hand_acc"]
+    return out
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--factors", nargs="+", default=["mass", "extension", "dynamic"])
     ap.add_argument("--workers", type=int, default=10)
+    ap.add_argument("--replot", action="store_true", help="recompute unperturbed hand acc + plots from existing JSONs")
     args = ap.parse_args()
     cfg = load_config()
     with open(RESULTS_DIR / "region_noload.json") as f:
         noload = json.load(f)
     tag = "_quick" if args.quick else ""
+    if args.replot:
+        for factor in args.factors:
+            p_ = RESULTS_DIR / f"region_{factor}{tag}.json"
+            out = json.load(open(p_))
+            if factor == "dynamic":
+                out["unperturbed_peak_hand_acc"] = unperturbed_hand_acc(cfg, sorted({s_["level"] for s_ in out["settings"]}))
+                json.dump(out, open(p_, "w"), indent=1)
+            plot_factor(factor, out, noload, RESULTS_DIR / "plots" / f"region_{factor}{tag}.png")
+            plot_ratios(factor, out, RESULTS_DIR / "plots" / f"region_{factor}_ratio{tag}.png")
+        return
     t0 = time.time()
     with Pool(args.workers, initializer=_worker_init, initargs=(cfg,)) as pool:
         for factor in args.factors:
@@ -197,6 +226,8 @@ def main() -> None:
                 else:
                     print(f"[{factor}] {label}: INFEASIBLE - {why}", flush=True)
                 out["settings"].append(entry)
+            if factor == "dynamic":
+                out["unperturbed_peak_hand_acc"] = unperturbed_hand_acc(cfg, sorted({s_["level"] for s_ in out["settings"]}))
             with open(RESULTS_DIR / f"region_{factor}{tag}.json", "w") as f:
                 json.dump(out, f, indent=1)
             plot_factor(factor, out, noload, RESULTS_DIR / "plots" / f"region_{factor}{tag}.png")
