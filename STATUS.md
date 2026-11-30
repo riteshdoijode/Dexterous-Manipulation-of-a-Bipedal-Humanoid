@@ -7,7 +7,7 @@ Milestone tracker. Every gate is a pytest run, and a gate counts as done only on
 | M0 setup | done | pinned env (uv, Py3.12), NOTES.md API findings, layout, test_env.py. mujoco 3.17.0 → **4.0.1** on user instruction (2026-11-29). |
 | M1 model | done | build.py (torque motors, table collides only with object, box object), hand-parametrised test_model.py (Dex3 + Allegro), results/m1_still.png (Dex3 build) |
 | M2 standing + hold | done | Task revised (user decision): native Dex3-1, palm-up carry, −45° yaw. Gate `tests/test_standing.py` passes. `results/m2_standing.json` holds the gate metrics, and `results/videos/m2_standing_hold.mp4` is the 5 s video. |
-| M3 no-load region | done; **2 lateral sanity checks FAILED** (reported, not changed) | `results/region_noload.json`, `results/plots/region_noload_*.png`. Sagittal passes all checks. Lateral fails the pooled-\|v\| monotonicity check and mirror symmetry (0.224 > 0.10). By user decision (2026-11-29) both stay as written and are reported as failed; they are marked `xfail(strict=True)` in `tests/test_region.py`. |
+| M3 no-load region | done; **lateral symmetry check FAILED** (reported, not changed) | Final region with the final controller: `results/region_noload.json`. Sagittal passes all checks. Lateral passes monotonicity and fails mirror symmetry (0.195 > 0.10, edge column). The earlier gate run v2 failed monotonicity too (0.538 → 0.577) and symmetry (0.224); see below and `results/dev/`. |
 | M4–M6 | not started | |
 
 ## M3 gate status (2026-11-29)
@@ -40,6 +40,18 @@ Other results:
 3. **The monotonicity check is mis-specified.** Pooling over delta and both velocity signs is not a valid way to test "higher initial velocity is less recoverable" for a diagonal (capture-point-like) region. At off-centre offsets a moderate velocity *toward* the support centre helps. The LIP band itself does not satisfy the pooled check reliably either, since its count per |v| level is constant up to grid truncation. The pooled check fails here only because of the δ = −0.133 column, where v = 0 fails and v = +0.1 recovers.
 
 Per rule 4 no test or threshold has been changed. **User decision (2026-11-29):** keep both checks as written, report them as failed, and continue to M4.
+
+### Recomputed with the final controller (2026-11-29)
+For M4 the WBC gained model-based joint friction compensation. Without it, the light wrist joints stalled about 12° from the hand reference because of the 0.3 N·m frictionloss. Every region must use the same controller, so the no-load region was recomputed (`results/region_noload.json`; the v2 run is archived in `results/dev/`):
+
+| check | sagittal | lateral |
+|---|---|---|
+| nominal recoverable | pass | pass |
+| pooled-\|v\| monotonicity | pass | pass |
+| contiguous columns | pass (1.00) | pass (1.00) |
+| symmetry ≤ 0.10 | n/a | **fail (0.195)**, still from the edge column δ = −0.133 |
+
+Final extents: sagittal ±0.30 m/s at δ = 0 and ±0.075 m at v = 0; lateral ±0.48 m/s at δ = 0 and δ ∈ [−0.133, 0.10] m at v = 0.
 
 ## M2 grasp investigation (resolved 2026-11-29; kept for the record)
 

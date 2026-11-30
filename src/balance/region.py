@@ -174,10 +174,10 @@ class RegionRunner:
         peak_acc = 0.0
         t0 = ep.t
         for k in range(n):
-            href, _ = self.hand_ref_at(ep.t - t0)
+            href, ph = self.hand_ref_at(ep.t - t0)
             if href is not None:
                 peak_acc = max(peak_acc, float(np.linalg.norm(href.acc)))
-            ep.step(hand=href)
+            ep.step(hand=href, phase=(ph if self.load.manip is not None else None))
             L = ep.log
             if not L.qp_ok[-1] and len(L.qp_ok) and np.sum(~np.asarray(L.qp_ok)) > fail["qp_failures"]:
                 reason = "qp_failure"

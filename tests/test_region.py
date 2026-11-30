@@ -1,9 +1,13 @@
 """M3 gate: no-load balance-region sanity checks (thresholds fixed in configs/region.yaml).
 
 The checks recompute everything from the stored grid in results/region_noload.json.
-Two lateral checks FAILED on the gate run. Per user decision (2026-11-29) they are kept exactly as
-written and reported as failed (README, STATUS.md), marked xfail(strict=True): their assertions are
-unchanged, and pytest errors if they ever start passing.
+Gate history (STATUS.md):
+- Run v2 (controller before friction compensation) failed two lateral checks, the pooled-|v|
+  monotonicity check and symmetry. Per user decision (2026-11-29) both stay exactly as written
+  and are reported as failed; results/dev/region_noload_v2_*.json.
+- Final run (controller with friction compensation, the one used for all M4/M5 regions):
+  monotonicity passes and symmetry still fails (xfail(strict=True), assertion unchanged; pytest
+  errors if it starts passing).
 """
 import json
 
@@ -42,10 +46,7 @@ def test_region_contains_nominal(region, axis):
     assert not a["quick"]
 
 
-@pytest.mark.parametrize("axis", [
-    "sagittal",
-    pytest.param("lateral", marks=pytest.mark.xfail(strict=True, reason=KNOWN_FAIL)),
-])
+@pytest.mark.parametrize("axis", ["sagittal", "lateral"])
 def test_higher_velocity_less_recoverable(region, axis):
     ok, bins = monotone_bins(region["axes"][axis])
     assert ok, bins

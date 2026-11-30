@@ -11,6 +11,10 @@ fz_max: 400.0              # [N]
 foot_damping: 20.0         # [1/s] foot spatial-acceleration stabilisation: a_foot = -Kd v_foot
 joint_limit_horizon: 0.05  # [s] acceleration bounds keep q inside limits over this horizon
 joint_limit_margin: 0.02   # [rad]
+friction_comp:             # joint dry-friction (frictionloss 0.3 Nm in the model) compensation:
+  enabled: true            # tau += f_loss * tanh((qd + qacc_prev*horizon)/v_eps). Without it the
+  horizon_s: 0.02          # light wrist joints stall ~12 deg from the hand reference (M4 task study).
+  v_eps: 0.02
 use_object_wrench: true    # measured hand-object contact wrench enters the dynamics (assumes wrist F/T sensing)
 
 tasks:

@@ -131,6 +131,13 @@ class WholeBodyController:
         self.body_qadr = np.array([m.jnt_qposadr[m.actuator_trnid[a, 0]] for a in self.body_act])
         self.body_range = np.array([m.jnt_range[m.actuator_trnid[a, 0]] for a in self.body_act])
         self.act_qadr = np.array([m.jnt_qposadr[m.actuator_trnid[a, 0]] for a in range(m.nu)])
+        # model-based joint friction compensation (the simulated joints have dry friction,
+        # frictionloss; the controller is assumed to know it)
+        fc = wcfg.get("friction_comp", {})
+        self.fc_on = bool(fc.get("enabled", False))
+        self.fc_h = float(fc.get("horizon_s", 0.02))
+        self.fc_eps = float(fc.get("v_eps", 0.02))
+        self.fc_loss = m.dof_frictionloss[self.body_dof].copy()
         # friction pyramid rows (constant)
         Cf = np.zeros((4 * self.nc, self.nf))
         for k in range(self.nc):
@@ -226,6 +233,13 @@ class WholeBodyController:
         tm = self.tau_max[self.body_act]
         hb = h[self.body_dof]
         te = tau_ext[self.body_dof]
+        # friction compensation, direction from current velocity + previous QP acceleration
+        if self.fc_on:
+            qacc_prev = self.last_x[:nv][self.body_dof] if self.last_x is not None else 0.0
+            tfc = self.fc_loss * np.tanh((v[self.body_dof] + qacc_prev * self.fc_h) / self.fc_eps)
+        else:
+            tfc = np.zeros(len(self.body_dof))
+        te = te - tfc  # tau_cmd = M qacc + h - Jc^T f - tau_ext + tfc must lie within the limits
         nb = len(self.body_dof)
         C[rr: rr + nb, :nv] = M[self.body_dof]
         C[rr: rr + nb, nv:] = -Jc[:, self.body_dof].T

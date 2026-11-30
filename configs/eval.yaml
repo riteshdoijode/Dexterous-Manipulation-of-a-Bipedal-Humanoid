@@ -1,0 +1,19 @@
+# Evaluation protocol (M5). Values marked CALIBRATE are set on calibration seeds only,
+# before the protocol is frozen (configs/PROTOCOL_LOCK). Task-level parameters used by M4
+# (episode timing, fall/drop/success definitions) are fixed here before M4.
+episode:
+  pre_s: 0.3           # hold before manipulation starts
+  post_s: 0.7          # hold after completion, then the orientation error is measured
+  timeout_s: 8.0       # episode length cap (not completed by then -> task failure)
+fall:
+  pelvis_drop_m: 0.15  # pelvis below its nominal height by more than this
+  tilt_deg: 30.0       # torso tilt from vertical
+  foot_lift_m: 0.02    # any foot site rises more than this (a step/fall under fixed-contact control)
+drop:
+  max_slip_m: 0.05        # object moved > 5 cm from its settled pose in the palm frame
+  min_height_m: 0.5
+success:
+  # |theta| / 3 = 15 deg (rule fixed before the study); the unperturbed slow-speed (s = 0.1)
+  # errors are <= 4.7 deg (results/task_study.json), so the tolerance absorbs in-hand settling
+  # but rejects a reorientation that did not happen (45 deg error).
+  orient_tol_deg: 15.0

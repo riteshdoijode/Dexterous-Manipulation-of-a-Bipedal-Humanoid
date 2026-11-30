@@ -94,6 +94,20 @@ class Episode:
             hand_targets={self.side: (r0.pos, r0.rot)} if arm_mode == "hold" else None,
             q_init=q0, posture_q=q0, foot_ref=self.fr)
         self.posture = self.q_nom[self.wbc.act_qadr].copy()
+        # Posture reference along the task: IK configurations at phase waypoints (consistent with
+        # the hand reference, so the posture task does not fight the hand task).
+        self.path_p = np.linspace(0.0, 1.0, 11)
+        self.path_q = None
+        if arm_mode == "hold":
+            Q, qprev = [], self.q_nom
+            for p_ in self.path_p:
+                r_ = self.traj.ref(float(p_))
+                qp_, _ = stance_ik(self.b, self.fr.support_center, cfg["task"]["stance"]["pelvis_height"],
+                                   hand_targets={self.side: (r_.pos, r_.rot)}, q_init=qprev, posture_q=q0,
+                                   foot_ref=self.fr, iters=200)
+                Q.append(qp_[self.wbc.act_qadr])
+                qprev = qp_
+            self.path_q = np.array(Q)
         # finger bookkeeping (WBC order = sorted finger actuators)
         self.left_fing = np.array(self.i.finger_act["left"], dtype=int)
         self.left_qadr = self.wbc.act_qadr[self.left_fing] if len(self.left_fing) else np.zeros(0, int)
@@ -217,16 +231,22 @@ class Episode:
             c[:2] = self.c_des_xy + (self.obj_mass / self.robot_mass) * (self.c_des_xy - p[:2])
         return c
 
-    def refs(self, hand: HandRef | None) -> WBCRefs:
+    def posture_at(self, phase: float | None) -> np.ndarray:
+        if self.path_q is None or phase is None:
+            return self.posture
+        ph = float(np.clip(phase, 0.0, 1.0))
+        return np.array([np.interp(ph, self.path_p, self.path_q[:, j]) for j in range(self.path_q.shape[1])])
+
+    def refs(self, hand: HandRef | None, phase: float | None = None) -> WBCRefs:
         if self.arm_mode == "neutral":
             hand = None  # arms held by the posture task only
         elif hand is None:
             hand = self.traj.ref(0.0)
         return WBCRefs(com=self.com_target(), pelvis_rot=self.pelvis_R, torso_rot=self.torso_R,
-                       hand=hand, posture=self.posture)
+                       hand=hand, posture=self.posture_at(phase))
 
     # ------------------------------------------------------------------ step
-    def step(self, hand: HandRef | None = None) -> None:
+    def step(self, hand: HandRef | None = None, phase: float | None = None) -> None:
         m, d, i, c = self.m, self.d, self.i, self.cfg
         weld_s = c["task"]["hand"]["weld_s"]
         mujoco.mj_step1(m, d)
@@ -238,7 +258,7 @@ class Episode:
             tau_f[self.left_fing] = np.clip(
                 1.0 * (self.left_target - d.qpos[self.left_qadr]) - 0.02 * d.qvel[self.left_dof],
                 -self.i.tau_max[self.left_fing], self.i.tau_max[self.left_fing])
-        out = self.wbc.compute(d, self.refs(hand), tau_f[self.wbc.fing_act], self.tau_ext, self.f_ext)
+        out = self.wbc.compute(d, self.refs(hand, phase), tau_f[self.wbc.fing_act], self.tau_ext, self.f_ext)
         d.ctrl[:] = out.ctrl
         d.xfrc_applied[:] = 0.0
         if self.push is not None:

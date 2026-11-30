@@ -42,6 +42,12 @@ reorient:
   present_pos: [0.40, -0.20, 0.95]
   axis: [0.0, 0.0, 1.0]
   theta_deg: -45.0
+  # Duration at s = 1. Rule (fixed before the study): the smallest candidate in {0.4, 0.5, 0.6,
+  # 0.8, 1.0} s for which the unperturbed s = 1 task with the default 0.5 kg object completes
+  # without fall or drop -> 0.4 s (results/task_study.json; peak reference hand acc 5.4 m/s^2).
+  T_nom_s: 0.4
+  s_min: 0.05                # s in [s_min, 1]
+  s_rate: 4.0                # [1/s] max |ds/dt| (smooth time-scaling changes)
 
 standing_gate:
   # M2 gate thresholds (fixed before the gate run).
