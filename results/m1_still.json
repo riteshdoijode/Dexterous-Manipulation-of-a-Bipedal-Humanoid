@@ -1,0 +1,34 @@
+{
+  "provenance": {
+    "git_commit": "2c886c8f20750be07b9d76c163cb851977eecaab",
+    "git_dirty": false,
+    "versions": {
+      "mujoco": "3.17.0",
+      "mujoco-menagerie": "2026.11.4",
+      "mink": "1.4.0",
+      "qpsolvers": "4.13.0",
+      "proxsuite": "0.8.4",
+      "daqp": "0.11.2",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "matplotlib": "3.11.2",
+      "pyyaml": "6.0.4",
+      "python": "3.12.14"
+    },
+    "menagerie": {
+      "unitree_g1_oid": "b1954d9b3940949d0e0c0e003459d80befef87ea"
+    },
+    "platform": "Darwin arm64",
+    "config_hash": "a7de260c21cde565d363cd13856a5f250fb1ef608bde894301d10b1cd7c3608b",
+    "seeds": {},
+    "timestamp_utc": "2026-11-30T02:46:38+00:00",
+    "argv": [
+      "experiments/render_still.py"
+    ]
+  },
+  "nq": 57,
+  "nv": 55,
+  "nu": 43,
+  "robot_mass_kg": 34.3942352,
+  "image": "/Users/riteshdoijode/Documents/classwork/Gait and Manipulation/results/m1_still.png"
+}

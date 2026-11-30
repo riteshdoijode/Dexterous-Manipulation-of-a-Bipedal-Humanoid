@@ -1,0 +1,46 @@
+# Model construction parameters (src/model/build.py).
+robot:
+  menagerie_name: unitree_g1
+  entry: scene_with_hands        # G1 29-DOF + Dex3-1 hands, floor, lights
+  keyframe: stand
+  manip_hand: right              # hand that holds/reorients the object
+
+actuators:
+  # Menagerie G1 uses <position> servos (kp=500). The WBC outputs joint torques,
+  # so every actuator is converted to a direct torque motor (gain 1, no bias)
+  # with ctrlrange = the original forcerange (torque limits unchanged).
+  mode: torque
+
+object:
+  shape: box
+  half_size: [0.02, 0.015, 0.05]   # [m] along palm-frame (finger dir, opposition dir, index-middle axis)
+  mass: 0.5                        # [kg] default; swept in configs/loads.yaml
+  friction: [1.0, 0.005, 0.0001]   # sliding, torsional, rolling
+  condim: 4                        # adds torsional friction at finger contacts
+  rgba: [0.85, 0.35, 0.15, 1.0]
+  initial: table                   # M1 still: resting on the table; M2+: spawned in the grasp
+
+table:
+  # The table collides ONLY with the object (contype/conaffinity bit 2), so a
+  # pushed robot can never lean on it for support.
+  center_xy: [0.55, -0.20]
+  top_height: 0.72
+  half_size_xy: [0.20, 0.25]
+  half_thickness: 0.02
+  rgba: [0.55, 0.45, 0.35, 1.0]
+
+collision_bits:
+  robot: 1          # menagerie default contype=conaffinity=1
+  table: 2
+  object: 3         # collides with robot (bit 1) and table (bit 2) and floor
+
+render:
+  offwidth: 1280
+  offheight: 720
+
+grasp_site:
+  # Grasp centre in the palm body frame ({side}_wrist_yaw_link): x = finger
+  # direction, y = thumb/finger opposition axis (mirrored for the left hand).
+  # From the Dex3-1 collision geometry: fingers start at x=0.119, and the thumb tip
+  # sits at y~+0.05 while the fingers sit at y~-0.005.
+  local_pos: [0.14, 0.022, 0.0]
