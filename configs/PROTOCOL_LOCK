@@ -1,0 +1,14 @@
+{
+  "config_hash": "358afae9255f1f42e858e81bec44550329fca43b9548d3316591e58e768113c6",
+  "git_commit": "72f9105069ab09a873acc489797a44ea0f7bde22",
+  "frozen_values": {
+    "magnitudes_Ns": [
+      4,
+      10,
+      14,
+      20
+    ],
+    "d_min": 0.5,
+    "s_B": 0.3617
+  }
+}
