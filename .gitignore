@@ -1,0 +1,13 @@
+# environment
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+
+# course material: not ours to publish
+Lecture_Gait_Concepts_Terminologies.pdf
+
+# scratch / intermediate outputs (final results are committed)
+results/tmp/
+results/**/*.partial
